@@ -1,0 +1,114 @@
+
+{% extends "reception_base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>Patient Management</h2>
+        <p>View and manage registered patients.</p>
+    </div>
+
+    <a href="{% url 'receptionist_create_patient' %}">
+        + Register New Patient
+    </a>
+</div>
+
+
+<!-- Search Patients -->
+
+<div class="search-section">
+
+    <form method="GET" action="{% url 'receptionist_patients' %}">
+
+        <input
+            type="text"
+            name="q"
+            placeholder="Search by patient name, email, phone or patient ID"
+            value="{{ search_query }}"
+        >
+
+        <button type="submit">Search</button>
+
+        {% if search_query %}
+            <a href="{% url 'receptionist_patients' %}">
+                Clear
+            </a>
+        {% endif %}
+
+    </form>
+
+</div>
+
+
+<!-- Patients Table -->
+
+<div class="table-container">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Patient ID</th>
+                <th>Patient Name</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Contact Number</th>
+                <th>Registered Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for registration in patients %}
+
+            <tr>
+                <td>{{ registration.patient_id_code }}</td>
+
+                <td>
+                    {{ registration.patient.user.get_full_name }}
+                </td>
+
+                <td>
+                    {{ registration.patient.user.username }}
+                </td>
+
+                <td>
+                    {{ registration.patient.user.email|default:"Not provided" }}
+                </td>
+
+                <td>
+                    {{ registration.patient.contact_number|default:"Not provided" }}
+                </td>
+
+                <td>
+                    {{ registration.registered_at|date:"d M Y" }}
+                </td>
+
+                <td>
+                    <a href="{% url 'receptionist_patient_detail' registration.pk %}">
+                        View
+                    </a>
+
+                    <a href="{% url 'receptionist_edit_patient' registration.pk %}">
+                        Edit
+                    </a>
+                </td>
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="7">No patients found.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,118 @@
+
+{% extends "reception_base.html" %}
+
+{% block content %}
+
+<div class="form-header">
+
+    {% if edit_mode %}
+        <h2>Edit Patient Details</h2>
+        <p>Update the patient's information.</p>
+    {% else %}
+        <h2>Register New Patient</h2>
+        <p>Enter the patient's details to register them with this hospital.</p>
+    {% endif %}
+
+</div>
+
+
+<div class="form-container">
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+
+        <!-- Basic Information -->
+
+        <h3>Basic Information</h3>
+
+        <div class="form-group">
+            <label for="{{ form.first_name.id_for_label }}">First Name</label>
+            {{ form.first_name }}
+            {{ form.first_name.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.last_name.id_for_label }}">Last Name</label>
+            {{ form.last_name }}
+            {{ form.last_name.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.email.id_for_label }}">Email</label>
+            {{ form.email }}
+            {{ form.email.errors }}
+        </div>
+
+
+        <!-- Personal Information -->
+
+        <h3>Personal Information</h3>
+
+        <div class="form-group">
+            <label for="{{ form.date_of_birth.id_for_label }}">Date of Birth</label>
+            {{ form.date_of_birth }}
+            {{ form.date_of_birth.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.gender.id_for_label }}">Gender</label>
+            {{ form.gender }}
+            {{ form.gender.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.contact_number.id_for_label }}">Contact Number</label>
+            {{ form.contact_number }}
+            {{ form.contact_number.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.address.id_for_label }}">Address</label>
+            {{ form.address }}
+            {{ form.address.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.blood_group.id_for_label }}">Blood Group</label>
+            {{ form.blood_group }}
+            {{ form.blood_group.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.emergency_contact.id_for_label }}">Emergency Contact</label>
+            {{ form.emergency_contact }}
+            {{ form.emergency_contact.errors }}
+        </div>
+
+
+        <!-- Form Actions -->
+
+        <div class="form-actions">
+
+            <button type="submit">
+                {% if edit_mode %}
+                    Update Patient
+                {% else %}
+                    Register Patient
+                {% endif %}
+            </button>
+
+            <a href="{% url 'receptionist_patients' %}">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

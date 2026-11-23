@@ -1,15 +1,70 @@
+
 from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('', views.dashboard, name='reception_dashboard'),
 
-    path('patients/', views.patients, name='reception_patients'),
-    path('patients/add/', views.patient_create, name='reception_patient_create'),
+    # Dashboard
+    path(
+        "",
+        views.receptionist_dashboard,
+        name="receptionist_dashboard"
+    ),
 
-    path('appointments/', views.appointments, name='reception_appointments'),
-    path('appointments/add/', views.appointment_create, name='reception_appointment_create'),
+    # Patient management
+    path(
+        "patients/",
+        views.receptionist_patients,
+        name="receptionist_patients"
+    ),
 
-    path('billing/', views.billing, name='reception_billing'),
-    path('billing/<int:pk>/', views.invoice_detail, name='reception_invoice_detail'),
+    path(
+        "patients/create/",
+        views.receptionist_create_patient,
+        name="receptionist_create_patient"
+    ),
+
+    path(
+        "patients/<int:pk>/",
+        views.receptionist_patient_detail,
+        name="receptionist_patient_detail"
+    ),
+
+    path(
+        "patients/<int:pk>/edit/",
+        views.receptionist_edit_patient,
+        name="receptionist_edit_patient"
+    ),
+
+    # Appointment management
+    path(
+        "appointments/",
+        views.receptionist_appointments,
+        name="receptionist_appointments"
+    ),
+
+    path(
+        "appointments/create/",
+        views.receptionist_create_appointment,
+        name="receptionist_create_appointment"
+    ),
+
+    path(
+        "appointments/<int:pk>/",
+        views.receptionist_appointment_detail,
+        name="receptionist_appointment_detail"
+    ),
+
+    path(
+        "appointments/<int:pk>/edit/",
+        views.receptionist_edit_appointment,
+        name="receptionist_edit_appointment"
+    ),
+
+    path(
+        "appointments/<int:pk>/cancel/",
+        views.receptionist_cancel_appointment,
+        name="receptionist_cancel_appointment"
+    ),
+
 ]

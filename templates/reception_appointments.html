@@ -1,0 +1,130 @@
+
+{% extends "reception_base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+        <h2>Appointment Management</h2>
+        <p>View and manage hospital appointments.</p>
+    </div>
+
+    <a href="{% url 'receptionist_create_appointment' %}">
+        + Create Appointment
+    </a>
+
+</div>
+
+
+<!-- Search Appointments -->
+
+<div class="search-section">
+
+    <form method="GET" action="{% url 'receptionist_appointments' %}">
+
+        <input
+            type="text"
+            name="q"
+            placeholder="Search patient, patient ID or doctor"
+            value="{{ search_query }}"
+        >
+
+        <button type="submit">Search</button>
+
+        {% if search_query %}
+            <a href="{% url 'receptionist_appointments' %}">
+                Clear
+            </a>
+        {% endif %}
+
+    </form>
+
+</div>
+
+
+<!-- Appointment Table -->
+
+<div class="table-container">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Appointment ID</th>
+                <th>Patient</th>
+                <th>Patient ID</th>
+                <th>Doctor</th>
+                <th>Department</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for appointment in appointments %}
+
+            <tr>
+
+                <td>{{ appointment.pk }}</td>
+
+                <td>
+                    {{ appointment.patient.patient.user.get_full_name }}
+                </td>
+
+                <td>
+                    {{ appointment.patient.patient_id_code }}
+                </td>
+
+                <td>
+                    {{ appointment.doctor.user.get_full_name }}
+                </td>
+
+                <td>
+                    {{ appointment.department.name }}
+                </td>
+
+                <td>
+                    {{ appointment.date|date:"d M Y" }}
+                </td>
+
+                <td>
+                    {{ appointment.time|time:"h:i A" }}
+                </td>
+
+                <td>
+                    {{ appointment.status }}
+                </td>
+
+                <td>
+                    <a href="{% url 'receptionist_appointment_detail' appointment.pk %}">
+                        View
+                    </a>
+
+                    <a href="{% url 'receptionist_edit_appointment' appointment.pk %}">
+                        Edit
+                    </a>
+                </td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="9">
+                    No appointments found.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
