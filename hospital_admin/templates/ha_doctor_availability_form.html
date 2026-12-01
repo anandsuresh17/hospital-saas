@@ -1,0 +1,191 @@
+
+{% extends 'ha_base.html' %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="mb-4">
+        <h2 class="fw-bold">
+            {% if availability %}
+                Edit Doctor Availability
+            {% else %}
+                Add Doctor Availability
+            {% endif %}
+        </h2>
+
+        <p class="text-muted">
+            Configure the doctor's weekly working hours and appointment slots.
+        </p>
+    </div>
+
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+
+                <!-- Doctor -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Doctor
+                    </label>
+
+                    {{ form.doctor }}
+
+                    {% for error in form.doctor.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+
+                <!-- Day -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Day of Week
+                    </label>
+
+                    {{ form.day }}
+
+                    {% for error in form.day.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+
+                <hr class="my-4">
+
+                <h5 class="fw-bold mb-3">Working Hours</h5>
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">
+                            Start Time
+                        </label>
+
+                        {{ form.start_time }}
+
+                        {% for error in form.start_time.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">
+                            End Time
+                        </label>
+
+                        {{ form.end_time }}
+
+                        {% for error in form.end_time.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+
+                <hr class="my-4">
+
+                <h5 class="fw-bold mb-3">Break Time (Optional)</h5>
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">
+                            Break Start
+                        </label>
+
+                        {{ form.break_start }}
+
+                        {% for error in form.break_start.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">
+                            Break End
+                        </label>
+
+                        {{ form.break_end }}
+
+                        {% for error in form.break_end.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+
+                <hr class="my-4">
+
+                <h5 class="fw-bold mb-3">Appointment Settings</h5>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Appointment Duration (Minutes)
+                    </label>
+
+                    {{ form.appointment_duration }}
+
+                    <div class="form-text">
+                        Example: 15, 20, 30 or 60 minutes.
+                    </div>
+
+                    {% for error in form.appointment_duration.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+
+                <!-- Availability Status -->
+                <div class="form-check mb-4">
+                    {{ form.is_available }}
+
+                    <label class="form-check-label fw-semibold"
+                           for="{{ form.is_available.id_for_label }}">
+                        Doctor is available on this day
+                    </label>
+                </div>
+
+
+                <!-- Buttons -->
+                <div class="d-flex gap-2">
+
+                    <button type="submit" class="btn btn-primary">
+                        {% if availability %}
+                            Update Schedule
+                        {% else %}
+                            Save Schedule
+                        {% endif %}
+                    </button>
+
+                    <a href="{% url 'ha_doctor_availabilities' %}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

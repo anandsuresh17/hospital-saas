@@ -13,11 +13,18 @@ urlpatterns = [
     path('departments/<int:pk>/activate/', views.department_activate, name='ha_department_activate'),
 
     # Doctor Management
+        # Doctor Management
     path('doctors/', views.doctors, name='ha_doctors'),
     path('doctors/add/', views.doctor_create, name='ha_doctor_create'),
     path('doctors/<int:pk>/edit/', views.doctor_update, name='ha_doctor_update'),
     path('doctors/<int:pk>/deactivate/', views.doctor_deactivate, name='ha_doctor_deactivate'),
     path('doctors/<int:pk>/activate/', views.doctor_activate, name='ha_doctor_activate'),
+
+    # Doctor Availability Management
+    path('doctor-availability/', views.doctor_availabilities, name='ha_doctor_availabilities'),
+    path('doctor-availability/add/', views.doctor_availability_create, name='ha_doctor_availability_create'),
+    path('doctor-availability/<int:pk>/edit/', views.doctor_availability_update, name='ha_doctor_availability_update'),
+    path('doctor-availability/<int:pk>/toggle/', views.doctor_availability_toggle, name='ha_doctor_availability_toggle'),
 
     # Receptionist Management
     path('receptionists/', views.receptionists, name='ha_receptionists'),

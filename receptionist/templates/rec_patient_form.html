@@ -1,46 +1,255 @@
+
 {% extends "rec_base.html" %}
 
-{% block title %}Register Patient | Receptionist{% endblock %}
+{% block title %}
+    {% if edit_mode %}Edit Patient{% else %}Register Patient{% endif %} | Receptionist
+{% endblock %}
+
+{% block page_heading %}
+    {% if edit_mode %}Edit Patient{% else %}Register New Patient{% endif %}
+{% endblock %}
+
+{% block page_description %}
+    Enter the patient's personal and contact information.
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-card {
+        background: white;
+        padding: 28px;
+        border-radius: 10px;
+        border: 1px solid #e5e9f0;
+        max-width: 850px;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-group label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #17243b;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #dce2ea;
+        border-radius: 6px;
+        font-size: 14px;
+        font-family: inherit;
+    }
+
+    .form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #f28c28;
+    }
+
+    .error {
+        color: #dc2626;
+        font-size: 13px;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .btn {
+        padding: 11px 20px;
+        border: none;
+        border-radius: 6px;
+        text-decoration: none;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    .btn-primary {
+        background: #f28c28;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #e9eef5;
+        color: #17243b;
+    }
+
+    .form-errors {
+        color: #b91c1c;
+        background: #fee2e2;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-group.full-width {
+            grid-column: auto;
+        }
+
+        .form-card {
+            padding: 18px;
+        }
+    }
+</style>
+{% endblock %}
+
 
 {% block content %}
-<h1>Register Patient</h1>
 
-<form>
-    <label>Full Name</label>
-    <input type="text" name="full_name">
+<div class="form-card">
 
-    <br><br>
+    <form method="POST">
 
-    <label>Email</label>
-    <input type="email" name="email">
+        {% csrf_token %}
 
-    <br><br>
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
 
-    <label>Contact Number</label>
-    <input type="tel" name="contact_number">
+        <div class="form-grid">
 
-    <br><br>
+            <div class="form-group">
+                <label for="{{ form.first_name.id_for_label }}">
+                    First Name *
+                </label>
+                {{ form.first_name }}
+                {% for error in form.first_name.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
 
-    <label>Date of Birth</label>
-    <input type="date" name="date_of_birth">
+            <div class="form-group">
+                <label for="{{ form.last_name.id_for_label }}">
+                    Last Name
+                </label>
+                {{ form.last_name }}
+                {% for error in form.last_name.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
 
-    <br><br>
+            <div class="form-group">
+                <label for="{{ form.email.id_for_label }}">
+                    Email
+                </label>
+                {{ form.email }}
+                {% for error in form.email.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
 
-    <label>Gender</label>
-    <select name="gender">
-        <option value="">Select Gender</option>
-        <option value="Male">Male</option>
-        <option value="Female">Female</option>
-        <option value="Other">Other</option>
-    </select>
+            <div class="form-group">
+                <label for="{{ form.contact_number.id_for_label }}">
+                    Contact Number *
+                </label>
+                {{ form.contact_number }}
+                {% for error in form.contact_number.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
 
-    <br><br>
+            <div class="form-group">
+                <label for="{{ form.date_of_birth.id_for_label }}">
+                    Date of Birth *
+                </label>
+                {{ form.date_of_birth }}
+                {% for error in form.date_of_birth.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
 
-    <label>Address</label>
-    <textarea name="address"></textarea>
+            <div class="form-group">
+                <label for="{{ form.gender.id_for_label }}">
+                    Gender *
+                </label>
+                {{ form.gender }}
+                {% for error in form.gender.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
 
-    <br><br>
+            <div class="form-group">
+                <label for="{{ form.blood_group.id_for_label }}">
+                    Blood Group
+                </label>
+                {{ form.blood_group }}
+                {% for error in form.blood_group.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
 
-    <button type="button">Register Patient</button>
-</form>
+            <div class="form-group">
+                <label for="{{ form.emergency_contact.id_for_label }}">
+                    Emergency Contact
+                </label>
+                {{ form.emergency_contact }}
+                {% for error in form.emergency_contact.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-group full-width">
+                <label for="{{ form.address.id_for_label }}">
+                    Address *
+                </label>
+                {{ form.address }}
+                {% for error in form.address.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+
+            <button type="submit" class="btn btn-primary">
+                {% if edit_mode %}
+                    Update Patient
+                {% else %}
+                    Register Patient
+                {% endif %}
+            </button>
+
+            <a href="{% url 'receptionist:receptionist_patients' %}"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
 {% endblock %}

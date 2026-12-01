@@ -17,6 +17,7 @@ from .models import (
     LabReport,
     Invoice,
     Notification,
+    DoctorAvailability
 )
 
 
@@ -249,3 +250,31 @@ class NotificationAdmin(admin.ModelAdmin):
     list_display = ("title", "user", "is_read", "created_at")
     search_fields = ("title", "message", "user__username", "user__email")
     list_filter = ("is_read", "created_at")
+
+@admin.register(DoctorAvailability)
+class DoctorAvailabilityAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "doctor",
+        "day",
+        "start_time",
+        "end_time",
+        "break_start",
+        "break_end",
+        "appointment_duration",
+        "is_available",
+    )
+
+    list_filter = (
+        "day",
+        "is_available",
+        "doctor__hospital",
+    )
+
+    search_fields = (
+        "doctor__user__first_name",
+        "doctor__user__last_name",
+        "doctor__user__username",
+    )
+
+    ordering = ("doctor", "day")

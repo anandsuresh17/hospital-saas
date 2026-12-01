@@ -9,6 +9,7 @@ from platform_admin.models import (
     Patient,
     SubscriptionPlan,
     SubscriptionRequest,
+    DoctorAvailability,
 )
 
 
@@ -288,3 +289,77 @@ class SubscriptionRequestForm(forms.ModelForm):
         self.fields['requested_plan'].queryset = (
             SubscriptionPlan.objects.filter(is_active=True)
         )
+
+
+class DoctorAvailabilityForm(forms.ModelForm):
+
+    class Meta:
+        model = DoctorAvailability
+
+        fields = [
+            'doctor',
+            'day',
+            'start_time',
+            'end_time',
+            'break_start',
+            'break_end',
+            'appointment_duration',
+            'is_available',
+        ]
+
+        widgets = {
+            'start_time': forms.TimeInput(
+                attrs={'type': 'time'}
+            ),
+
+            'end_time': forms.TimeInput(
+                attrs={'type': 'time'}
+            ),
+
+            'break_start': forms.TimeInput(
+                attrs={'type': 'time'}
+            ),
+
+            'break_end': forms.TimeInput(
+                attrs={'type': 'time'}
+            ),
+
+            'appointment_duration': forms.NumberInput(
+                attrs={
+                    'min': 5,
+                    'step': 5
+                }
+            ),
+            'doctor': forms.Select(attrs={'class': 'form-select'}),
+'day': forms.Select(attrs={'class': 'form-select'}),
+'start_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+'end_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+'break_start': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+'break_end': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+'appointment_duration': forms.NumberInput(attrs={'class': 'form-control', 'min': 5, 'step': 5}),
+'is_available': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, hospital=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['doctor'].queryset = Doctor.objects.filter(
+            hospital=hospital
+        ).select_related('user', 'department')
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        doctor = cleaned_data.get('doctor')
+
+        if doctor and self.instance.pk is None:
+            if DoctorAvailability.objects.filter(
+                doctor=doctor,
+                day=cleaned_data.get('day')
+            ).exists():
+                raise forms.ValidationError(
+                    "This doctor already has an availability schedule for this day."
+                )
+
+        return cleaned_data
+

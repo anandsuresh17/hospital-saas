@@ -22,6 +22,7 @@
                     <th>Time</th>
                     <th>Reason</th>
                     <th>Status</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -30,35 +31,107 @@
                 {% for appointment in appointments %}
 
                 <tr>
+                    <!-- Patient -->
                     <td>
                         {{ appointment.patient.patient.user.get_full_name|default:appointment.patient.patient.user.username }}
                     </td>
 
+                    <!-- Department -->
                     <td>{{ appointment.department.name }}</td>
 
+                    <!-- Date -->
                     <td>{{ appointment.date|date:"d M Y" }}</td>
 
+                    <!-- Time -->
                     <td>{{ appointment.time|time:"h:i A" }}</td>
 
+                    <!-- Reason -->
                     <td>{{ appointment.reason|default:"-" }}</td>
 
+                    <!-- Status -->
                     <td>
                         {% if appointment.status == "Confirmed" %}
-                            <span class="badge bg-primary">Confirmed</span>
+
+                            <span class="badge bg-primary">
+                                Confirmed
+                            </span>
+
+                        {% elif appointment.status == "Rejected" %}
+
+                            <span class="badge bg-danger">
+                                Rejected
+                            </span>
+
                         {% elif appointment.status == "Completed" %}
-                            <span class="badge bg-success">Completed</span>
+
+                            <span class="badge bg-success">
+                                Completed
+                            </span>
+
                         {% elif appointment.status == "Cancelled" %}
-                            <span class="badge bg-danger">Cancelled</span>
+
+                            <span class="badge bg-secondary">
+                                Cancelled
+                            </span>
+
                         {% else %}
-                            <span class="badge bg-warning text-dark">Pending</span>
+
+                            <span class="badge bg-warning text-dark">
+                                Pending
+                            </span>
+
                         {% endif %}
                     </td>
+
+                    <!-- Actions -->
+                    <td>
+
+                        <div class="d-flex gap-2 flex-wrap">
+
+                            <!-- View Details -->
+                            <a href="{% url 'doctor_appointment_detail' appointment.id %}"
+                               class="btn btn-sm btn-outline-primary">
+                                View
+                            </a>
+
+                            {% if appointment.status == "Pending" %}
+
+                                <!-- Accept -->
+                                <form method="POST"
+                                      action="{% url 'doctor_accept_appointment' appointment.id %}">
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-success">
+                                        Accept
+                                    </button>
+                                </form>
+
+                                <!-- Reject -->
+                                <form method="POST"
+                                      action="{% url 'doctor_reject_appointment' appointment.id %}">
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-danger"
+                                            onclick="return confirm('Are you sure you want to reject this appointment?')">
+                                        Reject
+                                    </button>
+                                </form>
+
+                            {% endif %}
+
+                        </div>
+
+                    </td>
+
                 </tr>
 
                 {% empty %}
 
                 <tr>
-                    <td colspan="6" class="text-center text-muted py-4">
+                    <td colspan="7"
+                        class="text-center text-muted py-4">
                         No appointments found.
                     </td>
                 </tr>

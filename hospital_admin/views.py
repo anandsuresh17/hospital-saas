@@ -20,6 +20,7 @@ from platform_admin.models import (
     LabReport,
     Invoice,
     SubscriptionRequest,
+    DoctorAvailability,
 )
 
 from .forms import (
@@ -30,6 +31,7 @@ from .forms import (
     ReceptionistUpdateForm,
     PatientUpdateForm,
     SubscriptionRequestForm,
+    DoctorAvailabilityForm
 )
 from platform_admin.forms import HospitalWebsiteForm
 
@@ -1256,3 +1258,120 @@ def subscription_request(request):
             'request_history': request_history,
         }
     )
+
+
+# ==========================================
+# DOCTOR AVAILABILITY MANAGEMENT
+# ==========================================
+
+def doctor_availabilities(request):
+
+    hospital = get_test_hospital()
+
+    availability_list = DoctorAvailability.objects.filter(
+        doctor__hospital=hospital
+    ).select_related(
+        'doctor',
+        'doctor__user',
+        'doctor__department'
+    ).order_by(
+        'doctor__user__first_name',
+        'day'
+    )
+
+    return render(
+        request,
+        'ha_doctor_availabilities.html',
+        {'availabilities': availability_list}
+    )
+
+
+def doctor_availability_create(request):
+
+    hospital = get_test_hospital()
+
+    if request.method == 'POST':
+
+        form = DoctorAvailabilityForm(
+            request.POST,
+            hospital=hospital
+        )
+
+        if form.is_valid():
+
+            availability = form.save(commit=False)
+
+            # Extra hospital ownership validation
+            if availability.doctor.hospital != hospital:
+                form.add_error('doctor', 'Invalid doctor selected.')
+            else:
+                availability.save()
+                return redirect('ha_doctor_availabilities')
+
+    else:
+        form = DoctorAvailabilityForm(hospital=hospital)
+
+    return render(
+        request,
+        'ha_doctor_availability_form.html',
+        {'form': form}
+    )
+
+
+def doctor_availability_update(request, pk):
+
+    hospital = get_test_hospital()
+
+    availability = get_object_or_404(
+        DoctorAvailability,
+        pk=pk,
+        doctor__hospital=hospital
+    )
+
+    if request.method == 'POST':
+
+        form = DoctorAvailabilityForm(
+            request.POST,
+            instance=availability,
+            hospital=hospital
+        )
+
+        if form.is_valid():
+            form.save()
+            return redirect('ha_doctor_availabilities')
+
+    else:
+        form = DoctorAvailabilityForm(
+            instance=availability,
+            hospital=hospital
+        )
+
+    return render(
+        request,
+        'ha_doctor_availability_form.html',
+        {
+            'form': form,
+            'availability': availability
+        }
+    )
+
+
+def doctor_availability_toggle(request, pk):
+
+    hospital = get_test_hospital()
+
+    availability = get_object_or_404(
+        DoctorAvailability,
+        pk=pk,
+        doctor__hospital=hospital
+    )
+
+    if request.method == 'POST':
+
+        availability.is_available = not availability.is_available
+        availability.save(update_fields=['is_available'])
+
+        return redirect('ha_doctor_availabilities')
+
+    return redirect('ha_doctor_availabilities')
+

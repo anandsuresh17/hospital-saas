@@ -1,0 +1,170 @@
+
+{% extends 'ha_base.html' %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Doctor Availability</h2>
+            <p class="text-muted mb-0">
+                Manage doctors' weekly working schedules.
+            </p>
+        </div>
+
+        <a href="{% url 'ha_doctor_availability_create' %}"
+           class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>
+            Add Availability
+        </a>
+    </div>
+
+
+    <!-- Availability Table -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Department</th>
+                            <th>Day</th>
+                            <th>Working Hours</th>
+                            <th>Break</th>
+                            <th>Slot Duration</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in availabilities %}
+
+                        <tr>
+
+                            <!-- Doctor -->
+                            <td>
+                                <strong>
+                                    Dr. {{ item.doctor.user.get_full_name|default:item.doctor.user.username }}
+                                </strong>
+                            </td>
+
+                            <!-- Department -->
+                            <td>
+                                {{ item.doctor.department.name }}
+                            </td>
+
+                            <!-- Day -->
+                            <td>
+                                {{ item.get_day_display }}
+                            </td>
+
+                            <!-- Working Hours -->
+                            <td>
+                                {{ item.start_time|time:"h:i A" }}
+                                -
+                                {{ item.end_time|time:"h:i A" }}
+                            </td>
+
+                            <!-- Break -->
+                            <td>
+                                {% if item.break_start and item.break_end %}
+                                    {{ item.break_start|time:"h:i A" }}
+                                    -
+                                    {{ item.break_end|time:"h:i A" }}
+                                {% else %}
+                                    <span class="text-muted">No break</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Appointment Duration -->
+                            <td>
+                                {{ item.appointment_duration }} min
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                {% if item.is_available %}
+                                    <span class="badge bg-success">
+                                        Available
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        Unavailable
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Actions -->
+                            <td>
+                                <div class="d-flex gap-2">
+
+                                    <a href="{% url 'ha_doctor_availability_update' item.pk %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Edit
+                                    </a>
+
+                                    <form method="POST"
+                                          action="{% url 'ha_doctor_availability_toggle' item.pk %}">
+                                        {% csrf_token %}
+
+                                        {% if item.is_available %}
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                Disable
+                                            </button>
+                                        {% else %}
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-success">
+                                                Enable
+                                            </button>
+                                        {% endif %}
+
+                                    </form>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="8" class="text-center py-5">
+                                <h5 class="text-muted">
+                                    No availability schedules found.
+                                </h5>
+
+                                <p class="text-muted mb-3">
+                                    Start by adding a doctor's weekly schedule.
+                                </p>
+
+                                <a href="{% url 'ha_doctor_availability_create' %}"
+                                   class="btn btn-primary">
+                                    Add First Schedule
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

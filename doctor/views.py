@@ -745,3 +745,98 @@ def delete_lab_report(request, report_id):
     )
 
     return redirect('doctor_lab_reports')
+
+
+# --------------------------------------------------
+# VIEW APPOINTMENT DETAILS
+# --------------------------------------------------
+
+def appointment_detail(request, appointment_id):
+    doctor = get_logged_in_doctor(request)
+
+    appointment = get_object_or_404(
+        Appointment.objects.select_related(
+            'patient__patient__user',
+            'patient__patient',
+            'department',
+            'doctor__user'
+        ),
+        id=appointment_id,
+        doctor=doctor,
+        hospital=doctor.hospital
+    )
+
+    context = {
+        'doctor': doctor,
+        'appointment': appointment,
+    }
+
+    return render(
+        request,
+        'doc_appointment_detail.html',
+        context
+    )
+
+# --------------------------------------------------
+# ACCEPT APPOINTMENT
+# --------------------------------------------------
+
+@require_POST
+def accept_appointment(request, appointment_id):
+    doctor = get_logged_in_doctor(request)
+
+    appointment = get_object_or_404(
+        Appointment,
+        id=appointment_id,
+        doctor=doctor,
+        hospital=doctor.hospital
+    )
+
+    if appointment.status == "Pending":
+        appointment.status = "Confirmed"
+        appointment.save(update_fields=['status', 'updated_at'])
+
+        messages.success(
+            request,
+            "Appointment accepted successfully."
+        )
+    else:
+        messages.warning(
+            request,
+            "This appointment is no longer pending."
+        )
+
+    return redirect('doctor_appointments')
+
+
+# --------------------------------------------------
+# REJECT APPOINTMENT
+# --------------------------------------------------
+
+@require_POST
+def reject_appointment(request, appointment_id):
+    doctor = get_logged_in_doctor(request)
+
+    appointment = get_object_or_404(
+        Appointment,
+        id=appointment_id,
+        doctor=doctor,
+        hospital=doctor.hospital
+    )
+
+    if appointment.status == "Pending":
+        appointment.status = "Rejected"
+        appointment.save(update_fields=['status', 'updated_at'])
+
+        messages.success(
+            request,
+            "Appointment rejected successfully."
+        )
+    else:
+        messages.warning(
+            request,
+            "This appointment is no longer pending."
+        )
+
+    return redirect('doctor_appointments')
+

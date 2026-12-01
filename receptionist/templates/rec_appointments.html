@@ -1,32 +1,182 @@
+
 {% extends "rec_base.html" %}
 
 {% block title %}Appointments | Receptionist{% endblock %}
 
 {% block content %}
-<h1>Appointment Management</h1>
 
-<a href="/reception/appointments/add/">+ Schedule Appointment</a>
+<div class="container mt-4">
 
-<table>
-    <thead>
-        <tr>
-            <th>Patient</th>
-            <th>Doctor</th>
-            <th>Department</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Status</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>Sample Patient</td>
-            <td>Sample Doctor</td>
-            <td>Cardiology</td>
-            <td>--</td>
-            <td>--</td>
-            <td>Pending</td>
-        </tr>
-    </tbody>
-</table>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2>Appointment Management</h2>
+
+        <a href="{% url 'receptionist:receptionist_create_appointment' %}"
+           class="btn btn-primary">
+
+            + Schedule Appointment
+
+        </a>
+
+    </div>
+
+    <!-- APPOINTMENT TABLE -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Department</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for appointment in appointments %}
+
+                            <tr>
+
+                                <!-- PATIENT -->
+                                <td>
+                                    {{ appointment.patient.patient.user.get_full_name|default:appointment.patient.patient.user.username }}
+                                </td>
+
+                                <!-- DOCTOR -->
+                                <td>
+                                    {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
+                                </td>
+
+                                <!-- DEPARTMENT -->
+                                <td>
+                                    {{ appointment.department.name }}
+                                </td>
+
+                                <!-- DATE -->
+                                <td>
+                                    {{ appointment.date|date:"d M Y" }}
+                                </td>
+
+                                <!-- TIME -->
+                                <td>
+                                    {{ appointment.time|time:"h:i A" }}
+                                </td>
+
+                                <!-- STATUS -->
+                                <td>
+
+                                    {% if appointment.status == "Pending" %}
+
+                                        <span class="badge bg-warning text-dark">
+                                            Pending
+                                        </span>
+
+                                    {% elif appointment.status == "Confirmed" %}
+
+                                        <span class="badge bg-success">
+                                            Confirmed
+                                        </span>
+
+                                    {% elif appointment.status == "Completed" %}
+
+                                        <span class="badge bg-primary">
+                                            Completed
+                                        </span>
+
+                                    {% elif appointment.status == "Cancelled" %}
+
+                                        <span class="badge bg-danger">
+                                            Cancelled
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <!-- ACTIONS -->
+                                <td>
+
+                                    <a href="{% url 'receptionist:receptionist_appointment_detail' appointment.pk %}"
+                                       class="btn btn-sm btn-info">
+
+                                        View
+
+                                    </a>
+
+                                    {% if appointment.status != "Completed" and appointment.status != "Cancelled" %}
+
+                                        <a href="{% url 'receptionist:receptionist_edit_appointment' appointment.pk %}"
+                                           class="btn btn-sm btn-warning">
+
+                                            Edit
+
+                                        </a>
+
+                                        <form method="POST"
+                                              action="{% url 'receptionist:receptionist_cancel_appointment' appointment.pk %}"
+                                              class="d-inline">
+
+                                            {% csrf_token %}
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-danger"
+                                                    onclick="return confirm('Are you sure you want to cancel this appointment?');">
+
+                                                Cancel
+
+                                            </button>
+
+                                        </form>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+
+                                <td colspan="7" class="text-center py-4">
+
+                                    <p class="text-muted mb-0">
+                                        No appointments found.
+                                    </p>
+
+                                    <a href="{% url 'receptionist:receptionist_create_appointment' %}">
+                                        Schedule your first appointment
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 {% endblock %}

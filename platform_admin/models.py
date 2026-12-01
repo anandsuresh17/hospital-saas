@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import models
+from django.core.exceptions import ValidationError
 
 
 class HospitalTemplate(models.Model):
@@ -205,35 +206,157 @@ class Doctor(models.Model):
         return f"Dr. {self.user.get_full_name() or self.user.username}"
 
 
+    
+class DoctorAvailability(models.Model):
+
+    DAY_CHOICES = [
+        (0, "Monday"),
+        (1, "Tuesday"),
+        (2, "Wednesday"),
+        (3, "Thursday"),
+        (4, "Friday"),
+        (5, "Saturday"),
+        (6, "Sunday"),
+    ]
+
+    doctor = models.ForeignKey(
+        Doctor,
+        on_delete=models.CASCADE,
+        related_name="availabilities"
+    )
+
+    day = models.PositiveSmallIntegerField(
+        choices=DAY_CHOICES
+    )
+
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+
+    break_start = models.TimeField(
+        null=True,
+        blank=True
+    )
+
+    break_end = models.TimeField(
+        null=True,
+        blank=True
+    )
+
+    appointment_duration = models.PositiveSmallIntegerField(
+        default=30
+    )
+
+    is_available = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["doctor", "day"],
+                name="unique_doctor_availability_per_day"
+            )
+        ]
+
+    def clean(self):
+        if self.start_time and self.end_time:
+            if self.start_time >= self.end_time:
+                raise ValidationError(
+                    "End time must be later than start time."
+                )
+
+        if bool(self.break_start) != bool(self.break_end):
+            raise ValidationError(
+                "Both break start and break end must be provided."
+            )
+
+        if self.break_start and self.break_end:
+            if self.break_start >= self.break_end:
+                raise ValidationError(
+                    "Break end must be later than break start."
+                )
+
+            if not (
+                self.start_time <= self.break_start
+                and self.break_end <= self.end_time
+            ):
+                raise ValidationError(
+                    "Break must be within working hours."
+                )
+
+        if self.appointment_duration <= 0:
+            raise ValidationError(
+                "Appointment duration must be greater than zero."
+            )
+
+    def __str__(self):
+        return (
+            f"{self.doctor} - {self.get_day_display()}"
+        )
+
+
+
 class Patient(models.Model):
+
     GENDER_CHOICES = [
-        ("Male", "Male"),
-        ("Female", "Female"),
-        ("Other", "Other"),
+        ('Male', 'Male'),
+        ('Female', 'Female'),
+        ('Other', 'Other'),
+    ]
+
+    BLOOD_GROUP_CHOICES = [
+        ('A+', 'A+'),
+        ('A-', 'A-'),
+        ('B+', 'B+'),
+        ('B-', 'B-'),
+        ('AB+', 'AB+'),
+        ('AB-', 'AB-'),
+        ('O+', 'O+'),
+        ('O-', 'O-'),
+        ('Unknown', 'Unknown'),
     ]
 
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
-        related_name="patient_profile",
+        related_name='patient_profile'
     )
-    date_of_birth = models.DateField(null=True, blank=True)
+
+    date_of_birth = models.DateField(
+        null=True,
+        blank=True
+    )
+
     gender = models.CharField(
         max_length=10,
         choices=GENDER_CHOICES,
-        blank=True,
+        blank=True
     )
-    contact_number = models.CharField(max_length=20, blank=True)
-    address = models.TextField(blank=True)
-    blood_group = models.CharField(max_length=5, blank=True)
-    emergency_contact = models.CharField(max_length=20, blank=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    contact_number = models.CharField(
+        max_length=15,
+        blank=True
+    )
+
+    address = models.TextField(
+        blank=True
+    )
+
+    blood_group = models.CharField(
+        max_length=10,
+        choices=BLOOD_GROUP_CHOICES,
+        blank=True,
+        null=True
+    )
+
+    emergency_contact = models.CharField(
+        max_length=15,
+        blank=True
+    )
 
     def __str__(self):
         return self.user.get_full_name() or self.user.username
-
 
 class HospitalPatient(models.Model):
 
@@ -293,11 +416,12 @@ class Receptionist(models.Model):
 
 class Appointment(models.Model):
     STATUS_CHOICES = [
-        ("Pending", "Pending"),
-        ("Confirmed", "Confirmed"),
-        ("Completed", "Completed"),
-        ("Cancelled", "Cancelled"),
-    ]
+    ("Pending", "Pending"),
+    ("Confirmed", "Confirmed"),
+    ("Rejected", "Rejected"),
+    ("Completed", "Completed"),
+    ("Cancelled", "Cancelled"),
+]
 
     hospital = models.ForeignKey(
         Hospital,

@@ -1,34 +1,189 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>{% block title %}Receptionist Panel{% endblock %}</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #17243b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 245px;
+            background: #17243b;
+            color: white;
+            padding: 25px 18px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .role {
+            color: #b8c2d2;
+            font-size: 13px;
+            margin-bottom: 35px;
+        }
+
+        .sidebar nav a {
+            display: block;
+            text-decoration: none;
+            color: #dce3ee;
+            padding: 13px 14px;
+            border-radius: 7px;
+            margin-bottom: 8px;
+            transition: 0.2s;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #f28c28;
+            color: white;
+        }
+
+        /* Main section */
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            background: white;
+            padding: 22px 30px;
+            border-bottom: 1px solid #e5e9f0;
+        }
+
+        .topbar h2 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .topbar p {
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        /* Messages */
+        .message {
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            border-radius: 6px;
+            background: #e8f5e9;
+            color: #256029;
+        }
+
+        @media (max-width: 768px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .sidebar nav {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .sidebar nav a {
+                margin: 0;
+            }
+
+            .content {
+                padding: 18px;
+            }
+
+            .topbar {
+                padding: 18px;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
 </head>
+
 <body>
 
-    <aside>
-        <h2>Hospital SaaS</h2>
-        <p>Receptionist Panel</p>
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="brand">Hospital SaaS</div>
+        <p class="role">Receptionist Panel</p>
 
         <nav>
-            <ul>
-                <li><a href="/reception/">Dashboard</a></li>
-                <li><a href="/reception/patients/">Patients</a></li>
-                <li><a href="/reception/appointments/">Appointments</a></li>
-                <li><a href="/reception/billing/">Billing & Invoices</a></li>
-            </ul>
+            <a href="{% url 'receptionist:receptionist_dashboard' %}">
+                Dashboard
+            </a>
+
+            <a href="{% url 'receptionist:receptionist_patients' %}">
+                Patients
+            </a>
+
+            <a href="{% url 'receptionist:receptionist_appointments' %}">
+                Appointments
+            </a>
+
+            <a href="{% url 'receptionist:receptionist_billing' %}">
+                Billing &amp; Invoices
+            </a>
         </nav>
     </aside>
 
-    <header>
-        <h3>Reception Desk</h3>
-        <p>Manage patient registration and appointments</p>
-    </header>
+    <div class="main-area">
 
-    <main>
-        {% block content %}{% endblock %}
-    </main>
+        <header class="topbar">
+            <h2>{% block page_heading %}Reception Desk{% endblock %}</h2>
+            <p>{% block page_description %}
+                Manage patient registration and appointments
+            {% endblock %}</p>
+        </header>
+
+        <main class="content">
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+
+        </main>
+
+    </div>
+
+</div>
+
+{% block extra_js %}{% endblock %}
 
 </body>
 </html>

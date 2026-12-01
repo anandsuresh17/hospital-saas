@@ -1,29 +1,344 @@
+
 {% extends "rec_base.html" %}
 
 {% block title %}Patients | Receptionist{% endblock %}
 
+{% block page_heading %}Patient Management{% endblock %}
+{% block page_description %}
+Manage registered patients and their hospital records.
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .patients-container {
+        background: #ffffff;
+        padding: 24px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .patients-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+
+    .search-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        flex: 1;
+    }
+
+    .search-form input {
+        min-width: 220px;
+        max-width: 350px;
+        padding: 10px 14px;
+        border: 1px solid #d8dee8;
+        border-radius: 8px;
+        outline: none;
+    }
+
+    .search-form input:focus {
+        border-color: #f28c28;
+    }
+
+    .btn {
+        display: inline-block;
+        padding: 9px 14px;
+        border: none;
+        border-radius: 7px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .btn-primary {
+        background: #f28c28;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #dc7615;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #e9eef5;
+        color: #26364a;
+    }
+
+    .btn-secondary:hover {
+        background: #dce3ed;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background: #b02a37;
+    }
+
+    .table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .patients-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 750px;
+    }
+
+    .patients-table th {
+        background: #f4f6fa;
+        color: #344054;
+        text-align: left;
+        padding: 14px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .patients-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #edf0f4;
+        color: #475467;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .patients-table tr:hover {
+        background: #fafbfc;
+    }
+
+    .patient-name {
+        color: #172b4d;
+        font-weight: 600;
+    }
+
+    .patient-id {
+        color: #667085;
+        font-size: 12px;
+    }
+
+    .actions {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+
+    .actions form {
+        margin: 0;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 45px 20px;
+        color: #667085;
+    }
+
+    .empty-state h3 {
+        color: #344054;
+        margin-bottom: 8px;
+    }
+
+    .empty-state p {
+        margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) {
+        .patients-container {
+            padding: 16px;
+        }
+
+        .search-form {
+            width: 100%;
+        }
+
+        .search-form input {
+            max-width: none;
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+
 {% block content %}
-<h1>Patient Management</h1>
-<p>Register patients and view their basic information.</p>
 
-<a href="/reception/patients/add/">+ Register Patient</a>
+<div class="patients-container">
 
-<table>
-    <thead>
-        <tr>
-            <th>Patient ID</th>
-            <th>Name</th>
-            <th>Contact</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>P001</td>
-            <td>Sample Patient</td>
-            <td>--</td>
-            <td>View</td>
-        </tr>
-    </tbody>
-</table>
+    <div class="patients-header">
+
+        <form method="GET"
+              action="{% url 'receptionist:receptionist_patients' %}"
+              class="search-form">
+
+            <input
+                type="text"
+                name="q"
+                placeholder="Search by name, email, phone or patient ID..."
+                value="{{ request.GET.q|default:'' }}"
+            >
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+
+            {% if request.GET.q %}
+                <a href="{% url 'receptionist:receptionist_patients' %}"
+                   class="btn btn-secondary">
+                    Clear
+                </a>
+            {% endif %}
+
+        </form>
+
+        <a href="{% url 'receptionist:receptionist_create_patient' %}"
+           class="btn btn-primary">
+            + Register Patient
+        </a>
+
+    </div>
+
+
+    {% if patients %}
+
+        <div class="table-wrapper">
+
+            <table class="patients-table">
+
+                <thead>
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Patient Name</th>
+                        <th>Contact Number</th>
+                        <th>Email</th>
+                        <th>Registered Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for registration in patients %}
+
+                        <tr>
+
+                            <td>
+                                <span class="patient-id">
+                                    {{ registration.patient_id_code }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="patient-name">
+                                    {% if registration.patient.user.get_full_name %}
+                                        {{ registration.patient.user.get_full_name }}
+                                    {% else %}
+                                        {{ registration.patient.user.username }}
+                                    {% endif %}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ registration.patient.contact_number|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ registration.patient.user.email|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ registration.registered_at|date:"d M Y" }}
+                            </td>
+
+                            <td>
+
+                                <div class="actions">
+
+                                    <a
+                                        href="{% url 'receptionist:receptionist_patient_detail' registration.pk %}"
+                                        class="btn btn-secondary">
+                                        View
+                                    </a>
+
+                                    <a
+                                        href="{% url 'receptionist:receptionist_edit_patient' registration.pk %}"
+                                        class="btn btn-primary">
+                                        Edit
+                                    </a>
+
+                                    {% if registration.is_active %}
+
+                                        <form
+                                            method="POST"
+                                            action="{% url 'receptionist:receptionist_deactivate_patient' registration.pk %}"
+                                            onsubmit="return confirm('Are you sure you want to deactivate this patient?');">
+
+                                            {% csrf_token %}
+
+                                            <button type="submit" class="btn btn-danger">
+                                                Deactivate
+                                            </button>
+
+                                        </form>
+
+                                    {% else %}
+
+                                        <span class="patient-id">
+                                            Inactive
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-state">
+
+            <h3>No Patients Found</h3>
+
+            <p>
+                {% if request.GET.q %}
+                    No patients match your search. Try another search term.
+                {% else %}
+                    No patients have been registered yet.
+                {% endif %}
+            </p>
+
+            <a href="{% url 'receptionist:receptionist_create_patient' %}"
+               class="btn btn-primary">
+                Register First Patient
+            </a>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
 {% endblock %}

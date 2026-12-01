@@ -101,4 +101,22 @@ urlpatterns = [
         views.delete_lab_report,
         name='doctor_delete_lab_report'
     ),
+    path(
+    'appointments/<int:appointment_id>/',
+    views.appointment_detail,
+    name='doctor_appointment_detail'
+),
+    # Accept Appointment
+    path(
+        'appointments/<int:appointment_id>/accept/',
+        views.accept_appointment,
+        name='doctor_accept_appointment'
+    ),
+
+    # Reject Appointment
+    path(
+        'appointments/<int:appointment_id>/reject/',
+        views.reject_appointment,
+        name='doctor_reject_appointment'
+    ),
 ]

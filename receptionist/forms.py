@@ -1,4 +1,3 @@
-
 from django import forms
 
 from platform_admin.models import (
@@ -7,6 +6,7 @@ from platform_admin.models import (
     Department,
     Doctor,
     Appointment,
+    DoctorAvailability,
 )
 
 
@@ -21,29 +21,23 @@ class PatientRegistrationForm(forms.Form):
     email = forms.EmailField(required=False)
 
     date_of_birth = forms.DateField(
-        required=False,
         widget=forms.DateInput(attrs={"type": "date"})
     )
 
     gender = forms.ChoiceField(
-        choices=[("", "Select Gender")] + Patient.GENDER_CHOICES,
-        required=False
+        choices=Patient.GENDER_CHOICES
     )
 
-    contact_number = forms.CharField(max_length=20)
+    contact_number = forms.CharField(max_length=15)
+    address = forms.CharField(widget=forms.Textarea)
 
-    address = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 3}),
-        required=False
-    )
-
-    blood_group = forms.CharField(
-        max_length=5,
+    blood_group = forms.ChoiceField(
+        choices=Patient.BLOOD_GROUP_CHOICES,
         required=False
     )
 
     emergency_contact = forms.CharField(
-        max_length=20,
+        max_length=15,
         required=False
     )
 
@@ -59,32 +53,23 @@ class PatientUpdateForm(forms.Form):
     email = forms.EmailField(required=False)
 
     date_of_birth = forms.DateField(
-        required=False,
         widget=forms.DateInput(attrs={"type": "date"})
     )
 
     gender = forms.ChoiceField(
-        choices=[("", "Select Gender")] + Patient.GENDER_CHOICES,
-        required=False
+        choices=Patient.GENDER_CHOICES
     )
 
-    contact_number = forms.CharField(
-        max_length=20,
-        required=False
-    )
+    contact_number = forms.CharField(max_length=15)
+    address = forms.CharField(widget=forms.Textarea)
 
-    address = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 3}),
-        required=False
-    )
-
-    blood_group = forms.CharField(
-        max_length=5,
+    blood_group = forms.ChoiceField(
+        choices=Patient.BLOOD_GROUP_CHOICES,
         required=False
     )
 
     emergency_contact = forms.CharField(
-        max_length=20,
+        max_length=15,
         required=False
     )
 
@@ -94,6 +79,15 @@ class PatientUpdateForm(forms.Form):
 # --------------------------------------------------
 
 class AppointmentForm(forms.ModelForm):
+
+    time = forms.ChoiceField(
+        required=True,
+        choices=[("", "Check available times first")],
+        widget=forms.Select(attrs={
+            "class": "form-select",
+            "id": "id_time",
+        })
+    )
 
     class Meta:
         model = Appointment
@@ -109,54 +103,83 @@ class AppointmentForm(forms.ModelForm):
         ]
 
         widgets = {
-            "date": forms.DateInput(
-                attrs={"type": "date"}
-            ),
+            "patient": forms.Select(attrs={
+                "class": "form-select",
+            }),
 
-            "time": forms.TimeInput(
-                attrs={"type": "time"}
-            ),
+            "department": forms.Select(attrs={
+                "class": "form-select",
+            }),
 
-            "reason": forms.Textarea(
-                attrs={"rows": 3}
-            ),
+            "doctor": forms.Select(attrs={
+                "class": "form-select",
+            }),
+
+            "date": forms.DateInput(attrs={
+                "type": "date",
+                "class": "form-control",
+            }),
+
+            "reason": forms.Textarea(attrs={
+                "rows": 3,
+                "class": "form-control",
+            }),
 
             "status": forms.HiddenInput(),
         }
 
-    def __init__(self, *args, hospital=None, **kwargs):
-
+    def __init__(
+        self,
+        *args,
+        hospital=None,
+        available_slots=None,
+        **kwargs
+    ):
         super().__init__(*args, **kwargs)
 
         self.hospital = hospital
 
-        self.fields["patient"].queryset = HospitalPatient.objects.none()
-        self.fields["department"].queryset = Department.objects.none()
-        self.fields["doctor"].queryset = Doctor.objects.none()
-
-        # Default status for newly created appointments
-        if not self.instance.pk:
-            self.fields["status"].initial = "Pending"
-
         if hospital:
 
             self.fields["patient"].queryset = (
-                HospitalPatient.objects
-                .filter(hospital=hospital)
-                .select_related("patient__user")
+                HospitalPatient.objects.filter(
+                    hospital=hospital,
+                    is_active=True
+                ).select_related(
+                    "patient__user"
+                )
             )
 
-            self.fields["department"].queryset = Department.objects.filter(
-                hospital=hospital,
-                is_active=True
+            self.fields["department"].queryset = (
+                Department.objects.filter(
+                    hospital=hospital,
+                    is_active=True
+                )
             )
 
-            self.fields["doctor"].queryset = Doctor.objects.filter(
-                hospital=hospital
-            ).select_related(
-                "user",
-                "department"
+            self.fields["doctor"].queryset = (
+                Doctor.objects.filter(
+                    hospital=hospital
+                ).select_related(
+                    "user",
+                    "department"
+                )
             )
+
+        choices = [
+            ("", "Select appointment time")
+        ]
+
+        if available_slots:
+            choices += [
+                (slot["value"], slot["label"])
+                for slot in available_slots
+            ]
+
+        self.fields["time"].choices = choices
+
+        if not self.instance.pk:
+            self.initial["status"] = "Pending"
 
     def clean(self):
 
@@ -165,33 +188,48 @@ class AppointmentForm(forms.ModelForm):
         patient = cleaned_data.get("patient")
         department = cleaned_data.get("department")
         doctor = cleaned_data.get("doctor")
+        selected_date = cleaned_data.get("date")
 
-        if self.hospital:
-
-            if patient and patient.hospital_id != self.hospital.id:
+        if patient and self.hospital:
+            if patient.hospital_id != self.hospital.id:
                 self.add_error(
                     "patient",
-                    "Invalid patient selection."
+                    "Please select a patient registered with this hospital."
                 )
 
-            if department and department.hospital_id != self.hospital.id:
+        if department and self.hospital:
+            if department.hospital_id != self.hospital.id:
                 self.add_error(
                     "department",
-                    "Invalid department selection."
+                    "Please select a valid department."
                 )
 
-            if doctor and doctor.hospital_id != self.hospital.id:
+        if doctor and self.hospital:
+            if doctor.hospital_id != self.hospital.id:
                 self.add_error(
                     "doctor",
-                    "Invalid doctor selection."
+                    "Please select a doctor from this hospital."
                 )
 
         if doctor and department:
-
             if doctor.department_id != department.id:
                 self.add_error(
                     "doctor",
                     "The selected doctor does not belong to this department."
+                )
+
+        if selected_date and doctor:
+
+            availability_exists = DoctorAvailability.objects.filter(
+                doctor=doctor,
+                day=selected_date.weekday(),
+                is_available=True
+            ).exists()
+
+            if not availability_exists:
+                self.add_error(
+                    "date",
+                    "This doctor is not available on the selected weekday."
                 )
 
         return cleaned_data

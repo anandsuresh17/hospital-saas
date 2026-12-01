@@ -1,0 +1,87 @@
+
+{% extends 'doc_base.html' %}
+
+{% block title %}Appointment Details{% endblock %}
+{% block page_heading %}Appointment Details{% endblock %}
+
+{% block content %}
+
+<div class="content-card">
+
+    <h5 class="mb-4">Patient Information</h5>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <strong>Patient Name:</strong>
+            <p>
+                {{ appointment.patient.patient.user.get_full_name|default:appointment.patient.patient.user.username }}
+            </p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Patient ID:</strong>
+            <p>{{ appointment.patient.patient_id_code }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Contact Number:</strong>
+            <p>{{ appointment.patient.patient.contact_number|default:"-" }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Date of Birth:</strong>
+            <p>{{ appointment.patient.patient.date_of_birth|date:"d M Y"|default:"-" }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Gender:</strong>
+            <p>{{ appointment.patient.patient.gender|default:"-" }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Blood Group:</strong>
+            <p>{{ appointment.patient.patient.blood_group|default:"-" }}</p>
+        </div>
+    </div>
+
+    <hr>
+
+    <h5 class="mb-4">Appointment Information</h5>
+
+    <div class="row mb-3">
+
+        <div class="col-md-6">
+            <strong>Department:</strong>
+            <p>{{ appointment.department.name }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Date:</strong>
+            <p>{{ appointment.date|date:"d M Y" }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Time:</strong>
+            <p>{{ appointment.time|time:"h:i A" }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <strong>Status:</strong>
+            <p>{{ appointment.status }}</p>
+        </div>
+
+        <div class="col-12">
+            <strong>Reason for Visit:</strong>
+            <p>{{ appointment.reason|default:"Not provided" }}</p>
+        </div>
+
+    </div>
+
+    <a href="{% url 'doctor_appointments' %}"
+       class="btn btn-secondary">
+        Back to Appointments
+    </a>
+
+</div>
+
+{% endblock %}
