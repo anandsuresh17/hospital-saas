@@ -1,37 +1,26 @@
-
 {% extends 'hs_base.html' %}
 
-{% block title %}Our Doctors | Hospital{% endblock %}
-
 {% block content %}
-<h2>Meet Our Doctors</h2>
-<p>Explore our medical team and their areas of specialization.</p>
 
-<section>
-    <h3>Dr. Arun Kumar</h3>
-    <p>Department: Cardiology</p>
-    <p>Qualification: MBBS, MD</p>
-    <p>Specialization: Heart health</p>
-    <a href="{% url 'hospital_site_appointment' hospital_slug=hospital_slug %}">Request Appointment</a>
-</section>
+<h2>Our Doctors</h2>
 
-<hr>
+{% for doctor in doctors %}
+    <div>
+        <h3>Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</h3>
 
-<section>
-    <h3>Dr. Meera Nair</h3>
-    <p>Department: General Medicine</p>
-    <p>Qualification: MBBS, MD</p>
-    <p>Specialization: General healthcare</p>
-    <a href="{% url 'hospital_site_appointment' hospital_slug=hospital_slug %}">Request Appointment</a>
-</section>
+        <p>Department: {{ doctor.department.name }}</p>
+        <p>Qualification: {{ doctor.qualification }}</p>
+        <p>Specialization: {{ doctor.specialization }}</p>
+        <p>Experience: {{ doctor.experience_years }} years</p>
+        <p>Consultation Fee: ₹{{ doctor.consultation_fee }}</p>
 
-<hr>
+        <a href="{% url 'hospital_site_appointment' hospital_slug=hospital.slug %}">
+            Request Appointment
+        </a>
+    </div>
+    <hr>
+{% empty %}
+    <p>No doctors are currently available at this hospital.</p>
+{% endfor %}
 
-<section>
-    <h3>Dr. Rahul Menon</h3>
-    <p>Department: Orthopedics</p>
-    <p>Qualification: MBBS, MS</p>
-    <p>Specialization: Bone and joint care</p>
-    <a href="{% url 'hospital_site_appointment' hospital_slug=hospital_slug %}">Request Appointment</a>
-</section>
 {% endblock %}

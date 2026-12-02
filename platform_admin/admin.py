@@ -4,7 +4,6 @@ from .models import (
     SubscriptionPlan,
     Role,
     Hospital,
-    HospitalAdmin,
     Department,
     Doctor,
     Patient,
@@ -56,11 +55,6 @@ class HospitalAdminPanel(admin.ModelAdmin):
     list_filter = ("is_active", "template", "subscription_plan")
 
 
-@admin.register(HospitalAdmin)
-class HospitalAdminUserAdmin(admin.ModelAdmin):
-    list_display = ("user", "hospital", "contact_number", "created_at")
-    search_fields = ("user__username", "user__email", "hospital__name")
-    list_filter = ("hospital",)
 
 
 @admin.register(Department)

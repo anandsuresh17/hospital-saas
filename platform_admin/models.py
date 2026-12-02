@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.utils.text import slugify
 
 
 class HospitalTemplate(models.Model):
@@ -47,12 +48,21 @@ class Role(models.Model):
 
 
 
+
 class Hospital(models.Model):
     name = models.CharField(max_length=200)
     email = models.EmailField(unique=True)
     contact_number = models.CharField(max_length=20)
     address = models.TextField()
     website = models.URLField(blank=True)
+
+    # Hospital URL slug
+    slug = models.SlugField(
+        max_length=200,
+        unique=True,
+        null=True,
+        blank=True
+    )
 
     # Website Information
     tagline = models.CharField(
@@ -82,7 +92,6 @@ class Hospital(models.Model):
     )
 
     facebook_url = models.URLField(blank=True)
-
     instagram_url = models.URLField(blank=True)
 
     # Website Template
@@ -116,28 +125,27 @@ class Hospital(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # Automatic Slug Generation
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.name)
+            slug = base_slug
+            counter = 1
+
+            while Hospital.objects.filter(
+                slug=slug
+            ).exclude(pk=self.pk).exists():
+
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+
+            self.slug = slug
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.name
 
-
-
-class HospitalAdmin(models.Model):
-    user = models.OneToOneField(
-        User,
-        on_delete=models.CASCADE,
-        related_name="hospital_admin_profile",
-    )
-    hospital = models.ForeignKey(
-        Hospital,
-        on_delete=models.CASCADE,
-        related_name="hospital_admins",
-    )
-    contact_number = models.CharField(max_length=20, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"{self.user.username} - {self.hospital.name}"
 
 
 class Department(models.Model):

@@ -5,13 +5,14 @@
 
 {% block content %}
 <section>
-    <h2>Welcome to {{ hospital_slug|title }} Hospital</h2>
+    <h2>Welcome to {{ hospital.name }}</h2>
     <p>Providing quality healthcare with compassion, expertise, and modern medical facilities.</p>
     <p>
-        <a href="{% url 'hospital_site_doctors' hospital_slug=hospital_slug %}">Meet Our Doctors</a>
+        <a href="{% url 'hospital_site_doctors' hospital_slug=hospital.slug %}">Meet Our Doctors</a>
         |
-        <a href="{% url 'hospital_site_appointment' hospital_slug=hospital_slug %}">Book an Appointment</a>
+        <a href="{% url 'hospital_site_appointment' hospital_slug=hospital.slug %}">Book an Appointment</a>
     </p>
+
 </section>
 
 <section>

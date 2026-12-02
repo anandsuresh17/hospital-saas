@@ -1,15 +1,270 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Hospital Management SaaS</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #222;
+        }
+
+        header {
+            background-color: #ffffff;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        header h2 {
+            color: #172554;
+        }
+
+        .login-btn {
+            text-decoration: none;
+            background-color: #172554;
+            color: white;
+            padding: 10px 22px;
+            border-radius: 6px;
+        }
+
+        .login-btn:hover {
+            background-color: #263d78;
+        }
+
+        .hero {
+            min-height: 75vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .hero-content {
+            max-width: 650px;
+        }
+
+        .hero h1 {
+            font-size: 38px;
+            color: #172554;
+            margin-bottom: 18px;
+        }
+
+        .hero p {
+            color: #64748b;
+            font-size: 17px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .hospital-section {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .hospital-section h3 {
+            margin-bottom: 18px;
+            color: #172554;
+        }
+
+        .hospital-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            flex: 1;
+            min-width: 200px;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 13px 22px;
+            background-color: #ea580c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background-color: #c2410c;
+        }
+
+        .registration {
+            padding: 35px 20px;
+            text-align: center;
+            background-color: #eaf0f8;
+        }
+
+        .registration h3 {
+            color: #172554;
+            margin-bottom: 12px;
+        }
+
+        .registration p {
+            color: #64748b;
+            margin-bottom: 18px;
+        }
+
+        .coming-soon {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        footer {
+            background-color: #172554;
+            color: white;
+            text-align: center;
+            padding: 18px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .hero h1 {
+                font-size: 29px;
+            }
+
+            .hospital-form {
+                flex-direction: column;
+            }
+
+            .hospital-form button,
+            .hospital-form select {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
-    <h1>Hospital Management SaaS</h1>
+    <!-- Header -->
+    <header>
+        <h2>Hospital SaaS</h2>
 
-    <a href="/login/">Login</a>
+        <a href="/login/" class="login-btn">Login</a>
+    </header>
+
+
+    <!-- Main Hero Section -->
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <h1>Welcome to Hospital Management SaaS</h1>
+
+            <p>
+                Find your hospital and access its services through
+                our integrated hospital management platform.
+            </p>
+
+
+            <!-- Hospital Selection -->
+            <div class="hospital-section">
+
+                <h3>Select Your Hospital</h3>
+
+                <form id="hospitalForm" class="hospital-form">
+
+                    <select id="hospitalSelect" required>
+
+                        <option value="">-- Select Hospital --</option>
+
+                        {% for hospital in hospitals %}
+                            <option value="/h/{{ hospital.slug }}/">
+                                {{ hospital.name }}
+                            </option>
+                        {% empty %}
+                            <option value="" disabled>
+                                No hospitals currently available
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <button type="submit">
+                        Visit Hospital
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Patient Registration Placeholder -->
+    <section class="registration">
+
+        <h3>Are you a Patient?</h3>
+
+        <p>
+            Patient registration and online appointment
+            booking will be available soon.
+        </p>
+
+        <button class="coming-soon" disabled>
+            Patient Registration - Coming Soon
+        </button>
+
+    </section>
+
+
+    <!-- Footer -->
+    <footer>
+
+        <p>
+            &copy; 2026 Hospital Management SaaS.
+            All Rights Reserved.
+        </p>
+
+    </footer>
+
+
+    <!-- Hospital Redirection -->
+    <script>
+
+        document.getElementById("hospitalForm").addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            const hospitalUrl = document.getElementById("hospitalSelect").value;
+
+            if (hospitalUrl) {
+                window.location.href = hospitalUrl;
+            }
+
+        });
+
+    </script>
 
 </body>
 </html>
