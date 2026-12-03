@@ -1,5 +1,6 @@
 
 from django.shortcuts import render, get_object_or_404, redirect
+from django.http import Http404
 from django.contrib import messages
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -23,14 +24,26 @@ from .forms import (
 
 
 # --------------------------------------------------
-# TEMPORARY TEST DOCTOR
-# Replace with session-based lookup later
+# TEMPORARY DOCTOR SELECTION
+# The homepage stores the selected hospital and doctor IDs
+# in the session. Replace this with authenticated user-role
+# lookup when the login system is implemented.
 # --------------------------------------------------
 
 def get_logged_in_doctor(request):
+    hospital_id = request.session.get('selected_hospital_id')
+    doctor_id = request.session.get('selected_doctor_id')
+
+    if not hospital_id or not doctor_id:
+        raise Http404(
+            "Please select a hospital and doctor from the homepage first."
+        )
+
     return get_object_or_404(
-        Doctor,
-        user__username='doctor.citycare1'
+        Doctor.objects.select_related('user', 'hospital', 'department'),
+        pk=doctor_id,
+        hospital_id=hospital_id,
+        hospital__is_active=True
     )
 
 

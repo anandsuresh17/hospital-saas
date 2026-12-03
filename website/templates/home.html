@@ -56,7 +56,8 @@
         }
 
         .hero-content {
-            max-width: 650px;
+            max-width: 700px;
+            width: 100%;
         }
 
         .hero h1 {
@@ -77,26 +78,62 @@
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            text-align: left;
         }
 
         .hospital-section h3 {
-            margin-bottom: 18px;
+            margin-bottom: 22px;
             color: #172554;
+            text-align: center;
         }
 
-        .hospital-form {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #334155;
+            font-weight: bold;
         }
 
         select {
-            flex: 1;
-            min-width: 200px;
+            width: 100%;
             padding: 13px;
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             font-size: 15px;
+            background-color: white;
+        }
+
+        select:disabled {
+            background-color: #f1f5f9;
+            cursor: not-allowed;
+        }
+
+        .role-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .role-option {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: normal !important;
+            cursor: pointer;
+        }
+
+        .role-option input {
+            accent-color: #ea580c;
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
         }
 
         button {
@@ -111,6 +148,36 @@
 
         button:hover {
             background-color: #c2410c;
+        }
+
+        .continue-btn {
+            flex: 1;
+        }
+
+        .super-admin-btn {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            margin-top: 18px;
+            padding: 12px;
+            border: 1px solid #172554;
+            color: #172554;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .super-admin-btn:hover {
+            background-color: #172554;
+            color: white;
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            background-color: #fee2e2;
+            color: #991b1b;
+            text-align: center;
         }
 
         .registration {
@@ -150,12 +217,20 @@
                 font-size: 29px;
             }
 
-            .hospital-form {
+            .hospital-section {
+                padding: 22px;
+            }
+
+            .role-options {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .form-buttons {
                 flex-direction: column;
             }
 
-            .hospital-form button,
-            .hospital-form select {
+            .form-buttons button {
                 width: 100%;
             }
         }
@@ -185,34 +260,151 @@
             </p>
 
 
-            <!-- Hospital Selection -->
+            <!-- Hospital and Role Selection -->
             <div class="hospital-section">
 
-                <h3>Select Your Hospital</h3>
+                <h3>Select Hospital and Access Panel</h3>
 
-                <form id="hospitalForm" class="hospital-form">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="message">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
 
-                    <select id="hospitalSelect" required>
+                <form method="POST" id="hospitalForm">
 
-                        <option value="">-- Select Hospital --</option>
+                    {% csrf_token %}
 
-                        {% for hospital in hospitals %}
-                            <option value="/h/{{ hospital.slug }}/">
-                                {{ hospital.name }}
+                    <!-- Hospital Selection -->
+                    <div class="form-group">
+
+                        <label for="hospitalSelect">
+                            Select Hospital
+                        </label>
+
+                        <select
+                            name="hospital_id"
+                            id="hospitalSelect"
+                            required
+                        >
+
+                            <option value="">
+                                -- Select Hospital --
                             </option>
-                        {% empty %}
-                            <option value="" disabled>
-                                No hospitals currently available
+
+                            {% for hospital in hospitals %}
+
+                                <option value="{{ hospital.id }}">
+                                    {{ hospital.name }}
+                                </option>
+
+                            {% empty %}
+
+                                <option value="" disabled>
+                                    No hospitals currently available
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Role Selection -->
+                    <div class="form-group">
+
+                        <label>Select Your Role (Optional)</label>
+
+                        <div class="role-options">
+
+                            <label class="role-option">
+                                <input
+                                    type="radio"
+                                    name="role"
+                                    value="hospital_admin"
+                                >
+                                Hospital Admin
+                            </label>
+
+                            <label class="role-option">
+                                <input
+                                    type="radio"
+                                    name="role"
+                                    value="doctor"
+                                >
+                                Doctor
+                            </label>
+
+                            <label class="role-option">
+                                <input
+                                    type="radio"
+                                    name="role"
+                                    value="receptionist"
+                                >
+                                Receptionist
+                            </label>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Doctor Selection -->
+                    <div class="form-group" id="doctorGroup" hidden>
+
+                        <label for="doctorSelect">
+                            Select Doctor
+                        </label>
+
+                        <select
+                            name="doctor_id"
+                            id="doctorSelect"
+                            disabled
+                        >
+
+                            <option value="">
+                                -- Select Doctor --
                             </option>
-                        {% endfor %}
 
-                    </select>
+                            {% for doctor in doctors %}
 
-                    <button type="submit">
-                        Visit Hospital
-                    </button>
+                                <option
+                                    value="{{ doctor.id }}"
+                                    data-hospital-id="{{ doctor.hospital_id }}"
+                                    hidden
+                                >
+                                    {{ doctor.user.get_full_name|default:doctor.user.username }}
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Continue Button -->
+                    <div class="form-buttons">
+
+                        <button type="submit" class="continue-btn">
+                            Continue
+                        </button>
+
+                    </div>
 
                 </form>
+
+
+                <!-- Super Admin Access -->
+                <a
+                    href="{% url 'platform_dashboard' %}"
+                    class="super-admin-btn"
+                >
+                    Super Admin Access
+                </a>
 
             </div>
 
@@ -249,20 +441,90 @@
     </footer>
 
 
-    <!-- Hospital Redirection -->
+    <!-- Doctor Dropdown Filtering -->
     <script>
 
-        document.getElementById("hospitalForm").addEventListener("submit", function(event) {
+        const hospitalSelect =
+            document.getElementById("hospitalSelect");
 
-            event.preventDefault();
+        const doctorSelect =
+            document.getElementById("doctorSelect");
 
-            const hospitalUrl = document.getElementById("hospitalSelect").value;
+        const doctorGroup =
+            document.getElementById("doctorGroup");
 
-            if (hospitalUrl) {
-                window.location.href = hospitalUrl;
+        const roleInputs =
+            document.querySelectorAll('input[name="role"]');
+
+
+        function updateDoctorDropdown() {
+
+            const selectedHospital = hospitalSelect.value;
+
+            doctorSelect.value = "";
+
+            let availableDoctors = 0;
+
+            Array.from(doctorSelect.options).forEach(option => {
+
+                if (!option.value) {
+                    return;
+                }
+
+                const belongsToHospital =
+                    option.dataset.hospitalId === selectedHospital;
+
+                option.hidden = !belongsToHospital;
+
+                if (belongsToHospital) {
+                    availableDoctors++;
+                }
+
+            });
+
+            doctorSelect.disabled =
+                !selectedHospital || availableDoctors === 0;
+
+        }
+
+
+        function updateRoleSelection() {
+
+            const selectedRole =
+                document.querySelector('input[name="role"]:checked');
+
+            const isDoctor =
+                selectedRole && selectedRole.value === "doctor";
+
+            doctorGroup.hidden = !isDoctor;
+
+            doctorSelect.required = Boolean(isDoctor);
+
+            if (!isDoctor) {
+                doctorSelect.value = "";
             }
 
+            updateDoctorDropdown();
+
+        }
+
+
+        hospitalSelect.addEventListener(
+            "change",
+            updateDoctorDropdown
+        );
+
+        roleInputs.forEach(input => {
+
+            input.addEventListener(
+                "change",
+                updateRoleSelection
+            );
+
         });
+
+
+        updateRoleSelection();
 
     </script>
 

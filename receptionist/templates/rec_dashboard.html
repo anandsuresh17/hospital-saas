@@ -11,10 +11,6 @@ Welcome to your hospital reception dashboard.
 
 {% block extra_css %}
 <style>
-    .dashboard-title {
-        margin-bottom: 22px;
-    }
-
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
@@ -40,6 +36,7 @@ Welcome to your hospital reception dashboard.
         font-size: 28px;
         font-weight: bold;
         color: #17243b;
+        margin: 0;
     }
 
     .dashboard-section {
@@ -73,43 +70,38 @@ Welcome to your hospital reception dashboard.
 
     .action-btn:hover {
         background: #dc7817;
+        color: white;
     }
 
     .table-wrapper {
         overflow-x: auto;
     }
 
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        min-width: 650px;
-    }
-
-    th, td {
-        padding: 13px;
-        text-align: left;
-        border-bottom: 1px solid #edf0f5;
-        font-size: 14px;
-    }
-
-    th {
-        color: #718096;
-        background: #f8fafc;
-    }
-
     .status {
         display: inline-block;
         padding: 5px 10px;
         border-radius: 20px;
-        background: #fff3df;
-        color: #a65b00;
         font-size: 12px;
     }
 
-    .empty-message {
-        text-align: center;
-        color: #718096;
-        padding: 25px;
+    .status.pending {
+        background: #fff3df;
+        color: #a65b00;
+    }
+
+    .status.confirmed {
+        background: #e2f5e9;
+        color: #18753a;
+    }
+
+    .status.completed {
+        background: #e5edff;
+        color: #2455a4;
+    }
+
+    .status.cancelled {
+        background: #ffe5e5;
+        color: #b42318;
     }
 
     @media (max-width: 1000px) {
@@ -126,43 +118,41 @@ Welcome to your hospital reception dashboard.
 </style>
 {% endblock %}
 
-
 {% block content %}
 
-<div class="dashboard-title">
+<div class="mb-4">
     <h2>Overview</h2>
-    <p>Here is today's hospital activity.</p>
+    <p class="text-muted">Here is today's hospital activity.</p>
 </div>
-
-
-<!-- DASHBOARD STATISTICS -->
 
 <div class="stats-grid">
 
     <div class="stat-card">
         <h3>Total Patients</h3>
-        <p>{{ total_patients }}</p>
+        <p>{{ total_patients|default:0 }}</p>
     </div>
 
     <div class="stat-card">
         <h3>Today's Appointments</h3>
-        <p>{{ today_appointments }}</p>
+        <p>{{ today_appointments|default:0 }}</p>
     </div>
 
     <div class="stat-card">
         <h3>Pending Appointments</h3>
-        <p>{{ pending_appointments }}</p>
+        <p>{{ pending_appointments|default:0 }}</p>
     </div>
 
     <div class="stat-card">
         <h3>Upcoming Appointments</h3>
-        <p>{{ upcoming_appointments }}</p>
+        <p>{{ upcoming_appointments|default:0 }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Pending Invoices</h3>
+        <p>{{ pending_invoices|default:0 }}</p>
     </div>
 
 </div>
-
-
-<!-- QUICK ACTIONS -->
 
 <section class="dashboard-section">
 
@@ -170,23 +160,19 @@ Welcome to your hospital reception dashboard.
 
     <div class="actions">
 
-        <a href="{% url 'receptionist:receptionist_create_patient' %}"
-           class="action-btn">
+        <a href="{% url 'receptionist:receptionist_create_patient' %}" class="action-btn">
             + Register Patient
         </a>
 
-        <a href="{% url 'receptionist:receptionist_create_appointment' %}"
-           class="action-btn">
+        <a href="{% url 'receptionist:receptionist_create_appointment' %}" class="action-btn">
             + Schedule Appointment
         </a>
 
-        <a href="{% url 'receptionist:receptionist_appointments' %}"
-           class="action-btn">
+        <a href="{% url 'receptionist:receptionist_appointments' %}" class="action-btn">
             View Appointments
         </a>
 
-        <a href="{% url 'receptionist:receptionist_billing' %}"
-           class="action-btn">
+        <a href="{% url 'receptionist:receptionist_billing' %}" class="action-btn">
             Manage Billing
         </a>
 
@@ -194,18 +180,15 @@ Welcome to your hospital reception dashboard.
 
 </section>
 
-
-<!-- TODAY'S APPOINTMENTS -->
-
 <section class="dashboard-section">
 
     <h2 class="section-heading">Today's Appointments</h2>
 
     <div class="table-wrapper">
 
-        <table>
+        <table class="table table-hover align-middle">
 
-            <thead>
+            <thead class="table-light">
                 <tr>
                     <th>Patient</th>
                     <th>Doctor</th>
@@ -220,7 +203,6 @@ Welcome to your hospital reception dashboard.
                 {% for appointment in appointments %}
 
                 <tr>
-
                     <td>
                         {{ appointment.patient.patient.user.get_full_name|default:appointment.patient.patient.user.username }}
                     </td>
@@ -229,26 +211,21 @@ Welcome to your hospital reception dashboard.
                         Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
                     </td>
 
-                    <td>
-                        {{ appointment.department.name }}
-                    </td>
+                    <td>{{ appointment.department.name }}</td>
+
+                    <td>{{ appointment.time|time:"h:i A" }}</td>
 
                     <td>
-                        {{ appointment.time|time:"h:i A" }}
-                    </td>
-
-                    <td>
-                        <span class="status">
+                        <span class="status {{ appointment.status|lower }}">
                             {{ appointment.status }}
                         </span>
                     </td>
-
                 </tr>
 
                 {% empty %}
 
                 <tr>
-                    <td colspan="5" class="empty-message">
+                    <td colspan="5" class="text-center text-muted py-4">
                         No appointments scheduled for today.
                     </td>
                 </tr>

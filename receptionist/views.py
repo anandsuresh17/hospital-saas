@@ -2,14 +2,16 @@
 from datetime import datetime, timedelta
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import Http404
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.crypto import get_random_string
 from django.db import transaction, IntegrityError
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, Exists, OuterRef
 from django.views.decorators.http import require_POST
 from django.utils.dateparse import parse_date
+from decimal import Decimal
 
 from platform_admin.models import (
     Hospital,
@@ -25,16 +27,28 @@ from .forms import (
     PatientRegistrationForm,
     PatientUpdateForm,
     AppointmentForm,
+    InvoiceCreateForm
 )
 
 
 # ==================================================
 # TEMPORARY HOSPITAL SELECTION
+# The homepage stores the selected hospital ID in the session.
+# Replace this with authenticated receptionist-role lookup later.
 # ==================================================
 
-def get_test_hospital():
-    return Hospital.objects.get(
-        email="citycare@example.com"
+def get_selected_hospital(request):
+    hospital_id = request.session.get('selected_hospital_id')
+
+    if not hospital_id:
+        raise Http404(
+            "Please select a hospital from the homepage first."
+        )
+
+    return get_object_or_404(
+        Hospital,
+        pk=hospital_id,
+        is_active=True
     )
 
 
@@ -196,7 +210,7 @@ def generate_patient_id(hospital):
 # ==================================================
 
 def receptionist_dashboard(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
     today = timezone.localdate()
 
     total_patients = HospitalPatient.objects.filter(
@@ -249,7 +263,7 @@ def receptionist_dashboard(request):
 # ==================================================
 
 def receptionist_patients(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     search_query = request.GET.get("q", "").strip()
 
@@ -287,7 +301,7 @@ def receptionist_patients(request):
 # ==================================================
 
 def receptionist_create_patient(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     if request.method == "POST":
         form = PatientRegistrationForm(request.POST)
@@ -364,7 +378,7 @@ def receptionist_create_patient(request):
 # ==================================================
 
 def receptionist_patient_detail(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     patient_registration = get_object_or_404(
         HospitalPatient.objects.select_related("patient__user"),
@@ -390,7 +404,7 @@ def receptionist_patient_detail(request, pk):
 # ==================================================
 
 def receptionist_edit_patient(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     patient_registration = get_object_or_404(
         HospitalPatient.objects.select_related("patient__user"),
@@ -457,8 +471,13 @@ def receptionist_edit_patient(request, pk):
 # APPOINTMENT LIST AND SEARCH
 # ==================================================
 
+# ==================================================
+# APPOINTMENT LIST AND SEARCH
+# ==================================================
+
 def receptionist_appointments(request):
-    hospital = get_test_hospital()
+
+    hospital = get_selected_hospital(request)
 
     search_query = request.GET.get("q", "").strip()
 
@@ -468,8 +487,15 @@ def receptionist_appointments(request):
         "patient__patient__user",
         "doctor__user",
         "department"
+    ).annotate(
+        has_invoice=Exists(
+            Invoice.objects.filter(
+                appointment_id=OuterRef("pk")
+            )
+        )
     ).order_by("-date", "-time")
 
+    # Search appointments
     if search_query:
         appointments = appointments.filter(
             Q(patient__patient__user__first_name__icontains=search_query) |
@@ -506,7 +532,7 @@ def receptionist_appointments(request):
 
 def receptionist_create_appointment(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     available_slots = []
     slots_checked = False
@@ -686,7 +712,7 @@ def receptionist_create_appointment(request):
 # ==================================================
 
 def receptionist_appointment_detail(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     appointment = get_object_or_404(
         Appointment.objects.select_related(
@@ -715,7 +741,7 @@ def receptionist_appointment_detail(request, pk):
 # ==================================================
 
 def receptionist_edit_appointment(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     appointment = get_object_or_404(
         Appointment.objects.select_related(
@@ -880,7 +906,7 @@ def receptionist_edit_appointment(request, pk):
 
 @require_POST
 def receptionist_cancel_appointment(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     appointment = get_object_or_404(
         Appointment,
@@ -911,7 +937,7 @@ def receptionist_cancel_appointment(request, pk):
 # ==================================================
 
 def receptionist_billing(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     invoice_queryset = Invoice.objects.filter(
         hospital=hospital
@@ -1012,7 +1038,7 @@ def receptionist_billing(request):
 # ==================================================
 
 def receptionist_invoice_detail(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     invoice = get_object_or_404(
         Invoice.objects.select_related(
@@ -1039,7 +1065,7 @@ def receptionist_invoice_detail(request, pk):
 
 @require_POST
 def receptionist_deactivate_patient(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     patient_registration = get_object_or_404(
         HospitalPatient,
@@ -1056,3 +1082,140 @@ def receptionist_deactivate_patient(request, pk):
     )
 
     return redirect("receptionist:receptionist_patients")
+# ==================================================
+# CREATE INVOICE
+# ==================================================
+
+def receptionist_create_invoice(request, pk):
+
+    hospital = get_selected_hospital(request)
+
+    with transaction.atomic():
+
+        appointment = get_object_or_404(
+            Appointment.objects.select_for_update().select_related(
+                "patient__patient__user",
+                "doctor__user",
+                "department",
+                "hospital",
+            ),
+            pk=pk,
+            hospital=hospital
+        )
+
+        # Only confirmed and completed appointments are eligible
+        if appointment.status not in ["Confirmed", "Completed"]:
+            messages.error(
+                request,
+                "Invoices can only be generated for confirmed or completed appointments."
+            )
+            return redirect(
+                "receptionist:receptionist_appointments"
+            )
+
+        # Prevent duplicate invoices
+        existing_invoice = Invoice.objects.filter(
+            appointment=appointment
+        ).first()
+
+        if existing_invoice:
+            return redirect(
+                "receptionist:receptionist_invoice_detail",
+                pk=existing_invoice.pk
+            )
+
+        if request.method == "POST":
+
+            form = InvoiceCreateForm(request.POST)
+
+            if form.is_valid():
+
+                consultation_fee = (
+                    appointment.doctor.consultation_fee or Decimal("0.00")
+                )
+
+                lab_fee = form.cleaned_data["lab_fee"]
+                other_charges = form.cleaned_data["other_charges"]
+
+                # Calculate patient payable amount
+                total_amount = (
+                    consultation_fee +
+                    lab_fee +
+                    other_charges
+                )
+
+                # Calculate doctor commission separately
+                commission_percentage = (
+                    appointment.doctor.op_commission_percentage
+                    or Decimal("0.00")
+                )
+
+                commission_amount = (
+                    consultation_fee * commission_percentage
+                    / Decimal("100")
+                ).quantize(Decimal("0.01"))
+
+                # Create invoice
+                invoice = Invoice.objects.create(
+                    hospital=hospital,
+                    appointment=appointment,
+                    patient=appointment.patient,
+                    consultation_fee=consultation_fee,
+                    lab_fee=lab_fee,
+                    other_charges=other_charges,
+                    total_amount=total_amount,
+                    doctor_commission_percentage=commission_percentage,
+                    doctor_commission_amount=commission_amount,
+                    payment_status="Pending",
+                )
+
+                messages.success(
+                    request,
+                    "Invoice generated successfully."
+                )
+
+                return redirect(
+                    "receptionist:receptionist_invoice_detail",
+                    pk=invoice.pk
+                )
+
+        else:
+            form = InvoiceCreateForm()
+
+    context = {
+        "hospital": hospital,
+        "appointment": appointment,
+        "form": form,
+    }
+
+    return render(
+        request,
+        "rec_invoice_form.html",
+        context
+    )
+@require_POST
+def receptionist_mark_invoice_paid(request, pk):
+
+    hospital = get_selected_hospital(request)
+
+    invoice = get_object_or_404(
+        Invoice,
+        pk=pk,
+        hospital=hospital
+    )
+
+    if invoice.payment_status == "Pending":
+
+        invoice.payment_status = "Paid"
+        invoice.save(update_fields=["payment_status"])
+
+        messages.success(request, "Invoice marked as paid successfully.")
+
+    else:
+
+        messages.warning(request, "This invoice cannot be marked as paid.")
+
+    return redirect(
+        "receptionist:receptionist_invoice_detail",
+        pk=invoice.pk
+    )

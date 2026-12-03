@@ -1,5 +1,6 @@
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import Http404
 from django.contrib.auth.models import User
 from django.db import transaction, IntegrityError
 from django.contrib import messages
@@ -39,9 +40,22 @@ from platform_admin.forms import HospitalWebsiteForm
 # TEMPORARY HOSPITAL SELECTION
 # ==========================================
 
-def get_test_hospital():
-    return Hospital.objects.get(
-        email="citycare@example.com"
+def get_selected_hospital(request):
+    """
+    Retrieve the hospital selected on the main website.
+
+    The main website must store the selected hospital's database ID
+    in request.session['selected_hospital_id'] before opening this panel.
+    """
+    hospital_id = request.session.get('selected_hospital_id')
+
+    if not hospital_id:
+        raise Http404("Please select a hospital first.")
+
+    return get_object_or_404(
+        Hospital,
+        pk=hospital_id,
+        is_active=True
     )
 
 
@@ -51,7 +65,7 @@ def get_test_hospital():
 
 def dashboard(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     context = {
         'hospital': hospital,
@@ -86,7 +100,7 @@ def dashboard(request):
 
 def departments(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     department_list = Department.objects.filter(
         hospital=hospital
@@ -101,7 +115,7 @@ def departments(request):
 
 def department_create(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     if request.method == 'POST':
 
@@ -127,7 +141,7 @@ def department_create(request):
 
 def department_update(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     department = get_object_or_404(
         Department,
@@ -161,7 +175,7 @@ def department_update(request, pk):
 
 def department_deactivate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     department = get_object_or_404(
         Department,
@@ -185,7 +199,7 @@ def department_deactivate(request, pk):
 
 def department_activate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     department = get_object_or_404(
         Department,
@@ -213,7 +227,7 @@ def department_activate(request, pk):
 
 def doctors(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     doctor_list = Doctor.objects.filter(
         hospital=hospital
@@ -229,45 +243,76 @@ def doctors(request):
     )
 
 
-def doctor_create(request):
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.contrib.auth.models import User
+from django.db import transaction
 
-    hospital = get_test_hospital()
+from platform_admin.models import Hospital, Doctor
+from .forms import DoctorCreateForm
+
+
+def doctor_create(request):
+    # Get the hospital selected on the homepage
+    hospital_id = request.session.get('selected_hospital_id')
+
+    if not hospital_id:
+        messages.error(request, 'Please select a hospital first.')
+        return redirect('home')
+
+    hospital = get_object_or_404(
+        Hospital,
+        id=hospital_id,
+        is_active=True
+    )
 
     if request.method == 'POST':
-
         form = DoctorCreateForm(
             request.POST,
             hospital=hospital
         )
 
         if form.is_valid():
-
             data = form.cleaned_data
 
-            with transaction.atomic():
+            try:
+                with transaction.atomic():
 
-                user = User.objects.create_user(
-                    username=data['username'],
-                    email=data['email'],
-                    password=data['password']
+                    # Create the Django user account
+                    user = User.objects.create_user(
+                        username=data['username'],
+                        email=data['email'],
+                        password=data['password'],
+                        first_name=data['first_name'],
+                        last_name=data['last_name']
+                    )
+
+                    # Create the doctor profile
+                    Doctor.objects.create(
+                        user=user,
+                        hospital=hospital,
+                        department=data['department'],
+                        qualification=data['qualification'],
+                        specialization=data['specialization'],
+                        experience_years=data['experience_years'],
+                        consultation_fee=data['consultation_fee'],
+                        op_commission_percentage=data['op_commission_percentage'],
+                        contact_number=data['contact_number'],
+                        
+                    )
+
+                messages.success(
+                    request,
+                    'Doctor added successfully.'
                 )
 
-                Doctor.objects.create(
-                    user=user,
-                    hospital=hospital,
-                    department=data['department'],
-                    qualification=data['qualification'],
-                    specialization=data['specialization'],
-                    experience_years=data['experience_years'],
-                    consultation_fee=data['consultation_fee'],
-                    op_commission_percentage=data['op_commission_percentage'],
-                    contact_number=data['contact_number'],
-                    available_days=data['available_days'],
-                    available_time_start=data['available_time_start'],
-                    available_time_end=data['available_time_end'],
-                )
+                return redirect('ha_doctors')
 
-            return redirect('ha_doctors')
+            except Exception as e:
+                messages.error(
+                    request,
+                    f'Unable to add doctor: {e}'
+                )
 
     else:
         form = DoctorCreateForm(hospital=hospital)
@@ -275,13 +320,16 @@ def doctor_create(request):
     return render(
         request,
         'ha_doctor_form.html',
-        {'form': form}
+        {
+            'form': form,
+            'hospital': hospital
+        }
     )
 
 
 def doctor_update(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     doctor = get_object_or_404(
         Doctor,
@@ -319,7 +367,7 @@ def doctor_update(request, pk):
 
 def doctor_deactivate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     doctor = get_object_or_404(
         Doctor,
@@ -343,7 +391,7 @@ def doctor_deactivate(request, pk):
 
 def doctor_activate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     doctor = get_object_or_404(
         Doctor,
@@ -371,7 +419,7 @@ def doctor_activate(request, pk):
 
 def receptionists(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     receptionist_list = Receptionist.objects.filter(
         hospital=hospital
@@ -388,7 +436,7 @@ def receptionists(request):
 
 def receptionist_create(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     if request.method == 'POST':
 
@@ -425,7 +473,7 @@ def receptionist_create(request):
 
 def receptionist_update(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     receptionist = get_object_or_404(
         Receptionist,
@@ -470,7 +518,7 @@ def receptionist_update(request, pk):
 
 def receptionist_deactivate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     receptionist = get_object_or_404(
         Receptionist,
@@ -494,7 +542,7 @@ def receptionist_deactivate(request, pk):
 
 def receptionist_activate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     receptionist = get_object_or_404(
         Receptionist,
@@ -522,17 +570,25 @@ def receptionist_activate(request, pk):
 
 def patients(request):
 
+    # Get the hospital selected from the homepage
+    hospital = get_selected_hospital(request)
+
     search_query = request.GET.get('q', '').strip()
 
-    # Fetch every unique patient profile in the database.
-    # This does not filter by hospital.
+    # Show only patient profiles registered with this hospital.
+    # Patient is a global profile; HospitalPatient links it to each hospital.
 
-    patient_list = Patient.objects.select_related(
+    hospital_patient_ids = HospitalPatient.objects.filter(
+        hospital=hospital
+    ).values_list('patient_id', flat=True)
+
+    patient_list = Patient.objects.filter(
+        pk__in=hospital_patient_ids
+    ).select_related(
         'user'
     ).order_by('-id')
 
     if search_query:
-
         patient_list = patient_list.filter(
             Q(user__first_name__icontains=search_query) |
             Q(user__last_name__icontains=search_query) |
@@ -550,14 +606,13 @@ def patients(request):
         }
     )
 
-
 # ==========================================
 # GLOBAL PATIENT PROFILE DETAILS
 # ==========================================
 
 def patient_profile_detail(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     # Find the global patient profile
     patient = get_object_or_404(
@@ -584,7 +639,7 @@ def patient_profile_detail(request, pk):
 # ==========================================
 def patient_detail(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     hospital_patient = get_object_or_404(
         HospitalPatient.objects.select_related(
@@ -664,7 +719,7 @@ def patient_detail(request, pk):
 
 def patient_update(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     hospital_patient = get_object_or_404(
         HospitalPatient.objects.select_related(
@@ -725,7 +780,7 @@ def patient_update(request, pk):
 
 def patient_deactivate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     hospital_patient = get_object_or_404(
         HospitalPatient,
@@ -753,7 +808,7 @@ def patient_deactivate(request, pk):
 
 def patient_activate(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     hospital_patient = get_object_or_404(
         HospitalPatient,
@@ -781,7 +836,7 @@ def patient_activate(request, pk):
 
 def medical_records(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     search_query = request.GET.get('q', '').strip()
     doctor_id = request.GET.get('doctor', '').strip()
@@ -848,7 +903,7 @@ def medical_records(request):
 
 def medical_record_detail(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     record = get_object_or_404(
         MedicalRecord.objects.select_related(
@@ -874,7 +929,7 @@ def medical_record_detail(request, pk):
 
 def appointments(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
     today = timezone.localdate()
 
     # Base queryset: only appointments belonging to this hospital.
@@ -991,7 +1046,7 @@ def appointments(request):
 
 def appointment_detail(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     appointment = get_object_or_404(
         Appointment.objects.select_related(
@@ -1019,7 +1074,7 @@ def appointment_detail(request, pk):
 # ==========================================
 
 def invoices(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     # Get invoices belonging to the selected hospital
     invoice_queryset = Invoice.objects.filter(
@@ -1122,7 +1177,7 @@ def invoices(request):
 # ==========================================
 
 def invoice_detail(request, pk):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     invoice = get_object_or_404(
         Invoice.objects.select_related(
@@ -1152,7 +1207,7 @@ def invoice_detail(request, pk):
 # ==========================================
 
 def website_settings(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     if request.method == "POST":
         form = HospitalWebsiteForm(
@@ -1179,7 +1234,7 @@ def website_settings(request):
         context
     )
 def subscription_info(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     context = {
         'hospital': hospital,
@@ -1194,7 +1249,7 @@ def subscription_info(request):
 
 
 def subscription_request(request):
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     # Retrieve all previous requests for this hospital.
     request_history = SubscriptionRequest.objects.filter(
@@ -1266,7 +1321,7 @@ def subscription_request(request):
 
 def doctor_availabilities(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     availability_list = DoctorAvailability.objects.filter(
         doctor__hospital=hospital
@@ -1288,7 +1343,7 @@ def doctor_availabilities(request):
 
 def doctor_availability_create(request):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     if request.method == 'POST':
 
@@ -1320,7 +1375,7 @@ def doctor_availability_create(request):
 
 def doctor_availability_update(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     availability = get_object_or_404(
         DoctorAvailability,
@@ -1358,7 +1413,7 @@ def doctor_availability_update(request, pk):
 
 def doctor_availability_toggle(request, pk):
 
-    hospital = get_test_hospital()
+    hospital = get_selected_hospital(request)
 
     availability = get_object_or_404(
         DoctorAvailability,

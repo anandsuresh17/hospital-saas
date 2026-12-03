@@ -1,29 +1,194 @@
+
 {% extends "rec_base.html" %}
 
 {% block title %}Billing | Receptionist{% endblock %}
 
-{% block content %}
-<h1>Billing & Invoices</h1>
-<p>View invoices and track their payment status.</p>
+{% block page_heading %}Billing & Invoices{% endblock %}
 
-<table>
-    <thead>
-        <tr>
-            <th>Invoice ID</th>
-            <th>Patient</th>
-            <th>Amount</th>
-            <th>Payment Status</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>INV001</td>
-            <td>Sample Patient</td>
-            <td>₹0.00</td>
-            <td>Pending</td>
-            <td><a href="/reception/billing/1/">View Invoice</a></td>
-        </tr>
-    </tbody>
-</table>
+{% block page_description %}
+View invoices and track their payment status.
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid mt-3">
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Invoices</h6>
+                    <h3>{{ total_invoices|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Paid Invoices</h6>
+                    <h3 class="text-success">{{ paid_invoices|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Pending Invoices</h6>
+                    <h3 class="text-warning">{{ pending_invoices|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Paid Revenue</h6>
+                    <h3 class="text-primary">₹{{ paid_revenue|default:"0.00" }}</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SEARCH AND FILTER -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <form method="GET" class="row g-3">
+
+                <div class="col-md-6">
+                    <input type="text"
+                           name="q"
+                           class="form-control"
+                           placeholder="Search patient or invoice ID..."
+                           value="{{ search_query|default:'' }}">
+                </div>
+
+                <div class="col-md-4">
+
+                    <select name="status" class="form-select">
+
+                        <option value="">All Payment Statuses</option>
+
+                        {% for value, label in payment_status_choices %}
+                            <option value="{{ value }}"
+                                {% if status_filter == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        Search
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- INVOICE TABLE -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Invoice ID</th>
+                            <th>Patient</th>
+                            <th>Appointment Date</th>
+                            <th>Amount</th>
+                            <th>Payment Status</th>
+                            <th>Created At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for invoice in invoices %}
+
+                        <tr>
+
+                            <td>#{{ invoice.pk }}</td>
+
+                            <td>
+                                {{ invoice.patient.patient.user.get_full_name|default:invoice.patient.patient.user.username }}
+                            </td>
+
+                            <td>
+                                {{ invoice.appointment.date|date:"d M Y" }}
+                            </td>
+
+                            <td>
+                                ₹{{ invoice.total_amount }}
+                            </td>
+
+                            <td>
+
+                                {% if invoice.payment_status == "Paid" %}
+                                    <span class="badge bg-success">Paid</span>
+
+                                {% elif invoice.payment_status == "Pending" %}
+                                    <span class="badge bg-warning text-dark">Pending</span>
+
+                                {% elif invoice.payment_status == "Cancelled" %}
+                                    <span class="badge bg-danger">Cancelled</span>
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+                                {{ invoice.created_at|date:"d M Y" }}
+                            </td>
+
+                            <td>
+                                <a href="{% url 'receptionist:receptionist_invoice_detail' invoice.pk %}"
+                                   class="btn btn-sm btn-primary">
+                                    View Invoice
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                No invoices found.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 {% endblock %}

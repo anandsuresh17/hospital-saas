@@ -7,6 +7,8 @@ from platform_admin.models import (
     Doctor,
     Appointment,
     DoctorAvailability,
+        Invoice,
+
 )
 
 
@@ -233,3 +235,32 @@ class AppointmentForm(forms.ModelForm):
                 )
 
         return cleaned_data
+    # --------------------------------------------------
+# INVOICE CREATION FORM
+# --------------------------------------------------
+
+class InvoiceCreateForm(forms.Form):
+
+    lab_fee = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        initial=0,
+        widget=forms.NumberInput(attrs={
+            "class": "form-control",
+            "step": "0.01",
+            "min": "0",
+        })
+    )
+
+    other_charges = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        initial=0,
+        widget=forms.NumberInput(attrs={
+            "class": "form-control",
+            "step": "0.01",
+            "min": "0",
+        })
+    )

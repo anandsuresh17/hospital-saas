@@ -1,17 +1,435 @@
+
 {% extends "rec_base.html" %}
 
 {% block title %}Invoice Details | Receptionist{% endblock %}
 
+{% block page_heading %}Invoice Details{% endblock %}
+
+{% block page_description %}
+View invoice, patient billing and payment information.
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .invoice-container {
+        max-width: 1000px;
+        margin: 20px auto;
+    }
+
+    .invoice-card {
+        background: #ffffff;
+        border: 1px solid #e5e9f0;
+        border-radius: 12px;
+        padding: 30px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .invoice-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .invoice-header h2 {
+        color: #17243b;
+        margin-bottom: 5px;
+    }
+
+    .invoice-section {
+        margin: 25px 0;
+    }
+
+    .invoice-section h5 {
+        color: #17243b;
+        margin-bottom: 15px;
+        font-weight: 600;
+    }
+
+    .info-label {
+        color: #718096;
+        font-size: 13px;
+        margin-bottom: 4px;
+    }
+
+    .info-value {
+        color: #17243b;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+
+    .total-row {
+        background: #f5f7fb;
+        font-size: 17px;
+        font-weight: bold;
+    }
+
+    .invoice-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .payment-status {
+        font-size: 14px;
+        padding: 7px 14px;
+        border-radius: 20px;
+        display: inline-block;
+        font-weight: 600;
+    }
+
+    .status-paid {
+        background: #e2f5e9;
+        color: #18753a;
+    }
+
+    .status-pending {
+        background: #fff3df;
+        color: #a65b00;
+    }
+
+    .status-cancelled {
+        background: #ffe5e5;
+        color: #b42318;
+    }
+
+    @media (max-width: 600px) {
+        .invoice-card {
+            padding: 18px;
+        }
+
+        .invoice-actions {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .invoice-actions .btn {
+            width: 100%;
+        }
+    }
+
+    @media print {
+        .sidebar,
+        .topbar,
+        .no-print,
+        .invoice-actions {
+            display: none !important;
+        }
+
+        .main-content {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        body {
+            background: white;
+        }
+
+        .invoice-card {
+            box-shadow: none;
+            border: none;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>Invoice Details</h1>
 
-<p>Invoice ID: {{ record_id }}</p>
-<p>Patient: Sample Patient</p>
-<p>Consultation Fee: ₹0.00</p>
-<p>Lab Fee: ₹0.00</p>
-<p>Other Charges: ₹0.00</p>
-<p>Total Amount: ₹0.00</p>
-<p>Payment Status: Pending</p>
+<div class="invoice-container">
 
-<button type="button">Mark as Paid</button>
+    <div class="invoice-card">
+
+        <!-- INVOICE HEADER -->
+
+        <div class="invoice-header">
+
+            <div>
+                <h2>{{ invoice.hospital.name }}</h2>
+                <p class="text-muted mb-0">Hospital Invoice</p>
+            </div>
+
+            <div class="text-md-end">
+                <h4>INVOICE #{{ invoice.pk }}</h4>
+
+                <p class="text-muted mb-1">
+                    Date: {{ invoice.created_at|date:"d M Y" }}
+                </p>
+
+                <p class="mb-0">
+                    {% if invoice.payment_status == "Paid" %}
+
+                        <span class="payment-status status-paid">
+                            Paid
+                        </span>
+
+                    {% elif invoice.payment_status == "Pending" %}
+
+                        <span class="payment-status status-pending">
+                            Pending
+                        </span>
+
+                    {% elif invoice.payment_status == "Cancelled" %}
+
+                        <span class="payment-status status-cancelled">
+                            Cancelled
+                        </span>
+
+                    {% endif %}
+                </p>
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- PATIENT INFORMATION -->
+
+        <div class="invoice-section">
+
+            <h5>Patient Information</h5>
+
+            <div class="row">
+
+                <div class="col-md-6">
+                    <p class="info-label">Patient Name</p>
+                    <p class="info-value">
+                        {{ invoice.patient.patient.user.get_full_name|default:invoice.patient.patient.user.username }}
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="info-label">Patient ID</p>
+                    <p class="info-value">
+                        {{ invoice.patient.patient_id_code }}
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- APPOINTMENT INFORMATION -->
+
+        <div class="invoice-section">
+
+            <h5>Appointment Information</h5>
+
+            <div class="row">
+
+                <div class="col-md-6">
+                    <p class="info-label">Doctor</p>
+                    <p class="info-value">
+                        Dr. {{ invoice.appointment.doctor.user.get_full_name|default:invoice.appointment.doctor.user.username }}
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="info-label">Department</p>
+                    <p class="info-value">
+                        {{ invoice.appointment.department.name }}
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="info-label">Appointment Date</p>
+                    <p class="info-value">
+                        {{ invoice.appointment.date|date:"d M Y" }}
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="info-label">Appointment Time</p>
+                    <p class="info-value">
+                        {{ invoice.appointment.time|time:"h:i A" }}
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- BILLING BREAKDOWN -->
+
+        <div class="invoice-section">
+
+            <h5>Billing Breakdown</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Consultation Fee</td>
+                            <td class="text-end">
+                                ₹{{ invoice.consultation_fee|floatformat:2 }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Lab Fee</td>
+                            <td class="text-end">
+                                ₹{{ invoice.lab_fee|floatformat:2 }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Other Charges</td>
+                            <td class="text-end">
+                                ₹{{ invoice.other_charges|floatformat:2 }}
+                            </td>
+                        </tr>
+
+                        <tr class="total-row">
+                            <td>Total Amount</td>
+                            <td class="text-end">
+                                ₹{{ invoice.total_amount|floatformat:2 }}
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- DOCTOR COMMISSION -->
+
+        <div class="invoice-section">
+
+            <h5>Doctor Commission Information</h5>
+
+            <div class="row">
+
+                <div class="col-md-6">
+                    <p class="info-label">Commission Percentage</p>
+                    <p class="info-value">
+                        {{ invoice.doctor_commission_percentage }}%
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="info-label">Commission Amount</p>
+                    <p class="info-value">
+                        ₹{{ invoice.doctor_commission_amount|floatformat:2 }}
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- PAYMENT INFORMATION -->
+
+        <div class="invoice-section">
+
+            <h5>Payment Information</h5>
+
+            <p class="info-label">Payment Status</p>
+
+            {% if invoice.payment_status == "Paid" %}
+
+                <span class="payment-status status-paid">
+                    <i class="bi bi-check-circle"></i>
+                    Paid
+                </span>
+
+            {% elif invoice.payment_status == "Pending" %}
+
+                <span class="payment-status status-pending">
+                    <i class="bi bi-clock"></i>
+                    Pending
+                </span>
+
+            {% elif invoice.payment_status == "Cancelled" %}
+
+                <span class="payment-status status-cancelled">
+                    <i class="bi bi-x-circle"></i>
+                    Cancelled
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        <hr>
+
+        <!-- ACTION BUTTONS -->
+
+        <div class="invoice-actions no-print">
+
+            <div>
+
+                <a href="{% url 'receptionist:receptionist_billing' %}"
+                   class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i>
+                    Back to Billing
+                </a>
+
+                <button type="button"
+                        onclick="window.print()"
+                        class="btn btn-outline-primary">
+                    <i class="bi bi-printer"></i>
+                    Print Invoice
+                </button>
+
+            </div>
+
+            <div>
+
+                {% if invoice.payment_status == "Pending" %}
+
+                    <form method="POST"
+                          action="{% url 'receptionist:receptionist_mark_invoice_paid' invoice.pk %}"
+                          onsubmit="return confirm('Confirm that this invoice has been paid?');">
+
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i>
+                            Mark as Paid
+                        </button>
+
+                    </form>
+
+                {% elif invoice.payment_status == "Paid" %}
+
+                    <span class="btn btn-success disabled">
+                        <i class="bi bi-check-circle-fill"></i>
+                        Payment Completed
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 {% endblock %}

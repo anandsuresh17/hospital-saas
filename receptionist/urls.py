@@ -66,4 +66,14 @@ path(
     views.receptionist_deactivate_patient,
     name="receptionist_deactivate_patient",
 ),
+path(
+    "billing/create/<int:pk>/",
+    views.receptionist_create_invoice,
+    name="receptionist_create_invoice",
+),
+path(
+    "billing/<int:pk>/mark-paid/",
+    views.receptionist_mark_invoice_paid,
+    name="receptionist_mark_invoice_paid",
+),
 ]

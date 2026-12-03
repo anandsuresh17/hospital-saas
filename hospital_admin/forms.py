@@ -40,6 +40,7 @@ class DepartmentForm(forms.ModelForm):
 # DOCTOR CREATE FORM
 # =====================================
 
+
 class DoctorCreateForm(forms.Form):
 
     username = forms.CharField(
@@ -82,6 +83,7 @@ class DoctorCreateForm(forms.Form):
 
     contact_number = forms.CharField(
         max_length=20,
+        required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'Enter contact number'
@@ -95,12 +97,64 @@ class DoctorCreateForm(forms.Form):
         })
     )
 
+    qualification = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter qualification (MBBS, MD, etc.)'
+        })
+    )
+
+    specialization = forms.CharField(
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter specialization'
+        })
+    )
+
+    experience_years = forms.IntegerField(
+        min_value=0,
+        initial=0,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Years of experience'
+        })
+    )
+
+    consultation_fee = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        initial=0,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Consultation fee'
+        })
+    )
+
+    op_commission_percentage = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=0,
+        max_value=100,
+        initial=0,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'OP commission percentage'
+        })
+    )
+
+
+
     def __init__(self, *args, **kwargs):
         hospital = kwargs.pop('hospital')
         super().__init__(*args, **kwargs)
 
         self.fields['department'].queryset = Department.objects.filter(
-            hospital=hospital
+            hospital=hospital,
+            is_active=True
         )
 
     def clean_username(self):
@@ -118,7 +172,6 @@ class DoctorCreateForm(forms.Form):
             raise forms.ValidationError('Email already exists.')
 
         return email
-
 
 # =====================================
 # DOCTOR UPDATE FORM
