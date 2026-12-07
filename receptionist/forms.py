@@ -1,3 +1,4 @@
+
 from django import forms
 
 from platform_admin.models import (
@@ -7,10 +8,43 @@ from platform_admin.models import (
     Doctor,
     Appointment,
     DoctorAvailability,
-        Invoice,
-
+    Invoice,
 )
 
+
+# --------------------------------------------------
+# CUSTOM DOCTOR SELECT WIDGET
+# --------------------------------------------------
+class DoctorSelect(forms.Select):
+
+    def create_option(
+        self,
+        name,
+        value,
+        label,
+        selected,
+        index,
+        subindex=None,
+        attrs=None
+    ):
+        option = super().create_option(
+            name,
+            value,
+            label,
+            selected,
+            index,
+            subindex=subindex,
+            attrs=attrs
+        )
+
+        doctor = getattr(value, "instance", None)
+
+        if doctor is not None:
+            option["attrs"]["data-department"] = str(
+                doctor.department_id
+            )
+
+        return option
 
 # --------------------------------------------------
 # PATIENT REGISTRATION FORM
@@ -80,6 +114,7 @@ class PatientUpdateForm(forms.Form):
 # APPOINTMENT FORM
 # --------------------------------------------------
 
+
 class AppointmentForm(forms.ModelForm):
 
     time = forms.ChoiceField(
@@ -93,40 +128,29 @@ class AppointmentForm(forms.ModelForm):
 
     class Meta:
         model = Appointment
-
         fields = [
-            "patient",
-            "department",
-            "doctor",
-            "date",
-            "time",
-            "reason",
-            "status",
+            "patient", "department", "doctor",
+            "date", "time", "reason", "status",
         ]
-
         widgets = {
             "patient": forms.Select(attrs={
                 "class": "form-select",
             }),
-
             "department": forms.Select(attrs={
                 "class": "form-select",
             }),
-
-            "doctor": forms.Select(attrs={
+            "doctor": DoctorSelect(attrs={
                 "class": "form-select",
+                "id": "id_doctor",
             }),
-
             "date": forms.DateInput(attrs={
                 "type": "date",
                 "class": "form-control",
             }),
-
             "reason": forms.Textarea(attrs={
                 "rows": 3,
                 "class": "form-control",
             }),
-
             "status": forms.HiddenInput(),
         }
 
@@ -142,13 +166,18 @@ class AppointmentForm(forms.ModelForm):
         self.hospital = hospital
 
         if hospital:
-
             self.fields["patient"].queryset = (
                 HospitalPatient.objects.filter(
                     hospital=hospital,
                     is_active=True
-                ).select_related(
-                    "patient__user"
+                ).select_related("patient__user")
+            )
+
+            # Display patient's actual name and hospital patient ID
+            self.fields["patient"].label_from_instance = (
+                lambda obj: (
+                    f"{obj.patient.user.get_full_name()} "
+                    f"({obj.patient_id_code})"
                 )
             )
 
@@ -162,15 +191,10 @@ class AppointmentForm(forms.ModelForm):
             self.fields["doctor"].queryset = (
                 Doctor.objects.filter(
                     hospital=hospital
-                ).select_related(
-                    "user",
-                    "department"
-                )
+                ).select_related("user", "department")
             )
 
-        choices = [
-            ("", "Select appointment time")
-        ]
+        choices = [("", "Select appointment time")]
 
         if available_slots:
             choices += [
@@ -184,7 +208,6 @@ class AppointmentForm(forms.ModelForm):
             self.initial["status"] = "Pending"
 
     def clean(self):
-
         cleaned_data = super().clean()
 
         patient = cleaned_data.get("patient")
@@ -221,7 +244,6 @@ class AppointmentForm(forms.ModelForm):
                 )
 
         if selected_date and doctor:
-
             availability_exists = DoctorAvailability.objects.filter(
                 doctor=doctor,
                 day=selected_date.weekday(),
@@ -235,7 +257,8 @@ class AppointmentForm(forms.ModelForm):
                 )
 
         return cleaned_data
-    # --------------------------------------------------
+
+# --------------------------------------------------
 # INVOICE CREATION FORM
 # --------------------------------------------------
 

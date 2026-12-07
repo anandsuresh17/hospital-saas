@@ -1,5 +1,6 @@
 
 {% extends 'doc_base.html' %}
+
 {% block title %}{{ title }}{% endblock %}
 {% block page_heading %}{{ title }}{% endblock %}
 
@@ -9,6 +10,7 @@
     <div class="card-body p-4">
 
         <form method="POST" enctype="multipart/form-data">
+
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -17,11 +19,13 @@
                 </div>
             {% endif %}
 
+
             {% for field in form %}
 
                 <div class="mb-3">
 
-                    <label class="form-label fw-semibold">
+                    <label for="{{ field.id_for_label }}"
+                           class="form-label fw-semibold">
                         {{ field.label }}
                     </label>
 
@@ -29,13 +33,15 @@
 
                     {% if field.name == 'appointment' %}
                         <small class="text-muted">
-                            Appointment is optional.
+                            Appointment is optional. Select a patient first
+                            to view their appointments.
                         </small>
                     {% endif %}
 
                     {% if field.name == 'report_file' and field.value %}
                         <div class="mt-2">
                             <small>Current file:</small>
+
                             <a href="{{ field.value.url }}"
                                target="_blank"
                                rel="noopener noreferrer">
@@ -45,7 +51,7 @@
                     {% endif %}
 
                     {% if field.errors %}
-                        <div class="text-danger small">
+                        <div class="text-danger small mt-1">
                             {{ field.errors }}
                         </div>
                     {% endif %}
@@ -54,18 +60,127 @@
 
             {% endfor %}
 
-            <button type="submit" class="btn btn-primary">
-                Save Lab Report
-            </button>
 
-            <a href="{% url 'doctor_lab_reports' %}"
-               class="btn btn-secondary">
-                Cancel
-            </a>
+            <div class="mt-4">
+
+                <button type="submit" class="btn btn-primary">
+                    Save Lab Report
+                </button>
+
+                <a href="{% url 'doctor_lab_reports' %}"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+
+            </div>
 
         </form>
 
     </div>
 </div>
+
+
+<!-- PATIENT-DEPENDENT APPOINTMENT FILTER -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const patientSelect = document.getElementById("id_patient");
+    const appointmentSelect = document.getElementById("id_appointment");
+
+    if (!patientSelect || !appointmentSelect) {
+        return;
+    }
+
+    // Store all original appointment options
+    const originalOptions = Array.from(
+        appointmentSelect.options
+    ).map(option => option.cloneNode(true));
+
+
+    function filterAppointments() {
+
+        const selectedPatient = patientSelect.value;
+        const previousAppointment = appointmentSelect.value;
+
+        // Clear existing appointment options
+        appointmentSelect.innerHTML = "";
+
+        // Restore placeholder
+        const placeholder = originalOptions.find(
+            option => option.value === ""
+        );
+
+        if (placeholder) {
+            appointmentSelect.appendChild(
+                placeholder.cloneNode(true)
+            );
+        }
+
+        // If no patient is selected
+        if (!selectedPatient) {
+
+            appointmentSelect.disabled = true;
+
+            return;
+        }
+
+        appointmentSelect.disabled = false;
+
+        // Display only appointments belonging to selected patient
+        originalOptions.forEach(option => {
+
+            if (
+                option.value !== "" &&
+                option.dataset.patient === selectedPatient
+            ) {
+
+                appointmentSelect.appendChild(
+                    option.cloneNode(true)
+                );
+
+            }
+
+        });
+
+        // Preserve selection if still valid
+        const appointmentExists = Array.from(
+            appointmentSelect.options
+        ).some(option => option.value === previousAppointment);
+
+        if (appointmentExists) {
+            appointmentSelect.value = previousAppointment;
+        }
+
+        // Handle patients without appointments
+        if (appointmentSelect.options.length <= 1) {
+
+            appointmentSelect.disabled = true;
+
+            appointmentSelect.options[0].text =
+                "No appointments available for this patient";
+
+        }
+
+    }
+
+
+    // Run filtering when patient changes
+    patientSelect.addEventListener("change", function () {
+
+        appointmentSelect.value = "";
+
+        filterAppointments();
+
+    });
+
+
+    // Initial filtering on page load
+    filterAppointments();
+
+});
+
+</script>
 
 {% endblock %}

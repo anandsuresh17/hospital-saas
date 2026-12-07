@@ -530,12 +530,16 @@ def receptionist_appointments(request):
 # ==================================================
 
 
+
 def receptionist_create_appointment(request):
 
     hospital = get_selected_hospital(request)
 
     available_slots = []
+    doctor_availability = []
     slots_checked = False
+    selected_doctor = None
+    selected_date = None
 
     # ==========================================
     # POST REQUEST
@@ -553,22 +557,34 @@ def receptionist_create_appointment(request):
             if date_string else None
         )
 
-        doctor = None
-
         # Get doctor belonging to this hospital
         if doctor_id:
 
-            doctor = Doctor.objects.filter(
+            selected_doctor = Doctor.objects.filter(
                 pk=doctor_id,
                 hospital=hospital
             ).first()
 
-        # Retrieve available slots for selected doctor and date
-        if doctor and selected_date:
+        # ==========================================
+        # RETRIEVE DOCTOR WEEKLY AVAILABILITY
+        # ==========================================
+
+        if selected_doctor:
+
+            doctor_availability = DoctorAvailability.objects.filter(
+                doctor=selected_doctor,
+                is_available=True
+            ).order_by("day")
+
+        # ==========================================
+        # RETRIEVE AVAILABLE TIME SLOTS
+        # ==========================================
+
+        if selected_doctor and selected_date:
 
             available_slots = get_available_slots(
                 hospital,
-                doctor,
+                selected_doctor,
                 selected_date
             )
 
@@ -579,10 +595,6 @@ def receptionist_create_appointment(request):
         if action == "check_slots":
 
             slots_checked = True
-
-            # Use an unbound form with initial values.
-            # This prevents the required time field from
-            # showing a validation error before slot selection.
 
             form = AppointmentForm(
                 hospital=hospital,
@@ -604,9 +616,10 @@ def receptionist_create_appointment(request):
                     "hospital": hospital,
                     "form": form,
                     "available_slots": available_slots,
+                    "doctor_availability": doctor_availability,
                     "slots_checked": slots_checked,
                     "edit_mode": False,
-                    "selected_doctor": doctor,
+                    "selected_doctor": selected_doctor,
                     "selected_date": selected_date,
                 }
             )
@@ -667,8 +680,14 @@ def receptionist_create_appointment(request):
                     "receptionist:receptionist_appointments"
                 )
 
-        # If validation fails, display the form again
-        # with the available slots and validation errors.
+        # Retrieve availability again for the selected doctor
+        doctor = form.cleaned_data.get("doctor") if form.is_bound else selected_doctor
+
+        if doctor:
+            doctor_availability = DoctorAvailability.objects.filter(
+                doctor=doctor,
+                is_available=True
+            ).order_by("day")
 
         return render(
             request,
@@ -677,6 +696,7 @@ def receptionist_create_appointment(request):
                 "hospital": hospital,
                 "form": form,
                 "available_slots": available_slots,
+                "doctor_availability": doctor_availability,
                 "slots_checked": slots_checked,
                 "edit_mode": False,
                 "selected_doctor": doctor,
@@ -699,6 +719,7 @@ def receptionist_create_appointment(request):
             "hospital": hospital,
             "form": form,
             "available_slots": available_slots,
+            "doctor_availability": [],
             "slots_checked": slots_checked,
             "edit_mode": False,
             "selected_doctor": None,
@@ -706,7 +727,6 @@ def receptionist_create_appointment(request):
         }
     )
 
-# ==================================================
 # APPOINTMENT DETAIL
 # Uses the existing appointment-list template
 # ==================================================

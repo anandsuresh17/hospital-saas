@@ -22,104 +22,204 @@
 
                 {{ form.non_field_errors }}
 
+                <!-- PATIENT -->
+
                 <div class="mb-3">
-                    <label for="{{ form.patient.id_for_label }}" class="form-label">
+                    <label for="{{ form.patient.id_for_label }}"
+                           class="form-label">
                         Patient
                     </label>
+
                     {{ form.patient }}
                     {{ form.patient.errors }}
                 </div>
 
+                <!-- DEPARTMENT -->
+
                 <div class="mb-3">
-                    <label for="{{ form.department.id_for_label }}" class="form-label">
+                    <label for="{{ form.department.id_for_label }}"
+                           class="form-label">
                         Department
                     </label>
+
                     {{ form.department }}
                     {{ form.department.errors }}
                 </div>
 
-                <div class="mb-3">
-                    <label for="{{ form.doctor.id_for_label }}" class="form-label">
-                        Doctor
-                    </label>
-                    {{ form.doctor }}
-                    {{ form.doctor.errors }}
-                </div>
+                <!-- DOCTOR -->
 
                 <div class="mb-3">
-                    <label for="{{ form.date.id_for_label }}" class="form-label">
+                    <label for="{{ form.doctor.id_for_label }}"
+                           class="form-label">
+                        Doctor
+                    </label>
+
+                    {{ form.doctor }}
+                    {{ form.doctor.errors }}
+
+                    <small class="text-muted">
+                        Select a department to view its doctors.
+                    </small>
+                </div>
+
+                <!-- DOCTOR WEEKLY AVAILABILITY -->
+
+                {% if doctor_availability %}
+
+                    <div class="mb-4">
+
+                        <label class="form-label fw-semibold">
+                            <i class="bi bi-calendar-week"></i>
+                            Doctor's Weekly Availability
+                        </label>
+
+                        <div class="d-flex flex-wrap gap-2">
+
+                            {% for availability in doctor_availability %}
+
+                                <div class="border rounded p-2 text-center"
+                                     style="min-width: 105px;">
+
+                                    <div class="fw-semibold text-success">
+                                        {{ availability.get_day_display }}
+                                    </div>
+
+                                    <small class="text-muted">
+                                        {{ availability.start_time|time:"h:i A" }}
+                                        -
+                                        {{ availability.end_time|time:"h:i A" }}
+                                    </small>
+
+                                    {% if availability.break_start and availability.break_end %}
+
+                                        <div class="small text-muted">
+                                            Break:
+                                            {{ availability.break_start|time:"h:i A" }}
+                                            -
+                                            {{ availability.break_end|time:"h:i A" }}
+                                        </div>
+
+                                    {% endif %}
+
+                                    <span class="badge bg-success mt-1">
+                                        Available
+                                    </span>
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                {% elif selected_doctor %}
+
+                    <div class="alert alert-warning py-2">
+                        <i class="bi bi-exclamation-circle"></i>
+                        No weekly availability has been configured for this doctor.
+                    </div>
+
+                {% endif %}
+
+                <!-- APPOINTMENT DATE -->
+
+                <div class="mb-3">
+
+                    <label for="{{ form.date.id_for_label }}"
+                           class="form-label">
                         Appointment Date
                     </label>
+
                     {{ form.date }}
                     {{ form.date.errors }}
+
                 </div>
+
+                <!-- CHECK AVAILABLE TIMES -->
 
                 <button type="submit"
                         name="action"
                         value="check_slots"
                         class="btn btn-primary mb-3">
+
                     <i class="bi bi-clock"></i>
                     Check Available Times
+
                 </button>
 
                 <hr>
 
+                <!-- AVAILABLE TIME SLOTS -->
+
                 {% if slots_checked %}
 
-                <div class="card border mb-4">
+                    <div class="card border mb-4">
 
-                    <div class="card-header bg-light">
-                        <h5 class="mb-0">Available Appointment Times</h5>
-                    </div>
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">
+                                Available Appointment Times
+                            </h5>
+                        </div>
 
-                    <div class="card-body">
+                        <div class="card-body">
 
-                        {% if selected_doctor and selected_date %}
+                            {% if selected_doctor and selected_date %}
 
-                            <p class="text-muted">
-                                Doctor:
-                                <strong>
-                                    {{ selected_doctor.user.get_full_name|default:selected_doctor.user.username }}
-                                </strong>
-                            </p>
+                                <p class="text-muted">
+                                    Doctor:
+                                    <strong>
+                                        {{ selected_doctor.user.get_full_name|default:selected_doctor.user.username }}
+                                    </strong>
+                                </p>
 
-                            <p class="text-muted">
-                                Date:
-                                <strong>{{ selected_date|date:"d M Y" }}</strong>
-                            </p>
+                                <p class="text-muted">
+                                    Date:
+                                    <strong>
+                                        {{ selected_date|date:"d M Y" }}
+                                    </strong>
+                                </p>
 
-                            {% if available_slots %}
+                                {% if available_slots %}
 
-                                <div class="alert alert-success">
-                                    {{ available_slots|length }} available time slot(s) found.
-                                </div>
+                                    <div class="alert alert-success">
+                                        {{ available_slots|length }}
+                                        available time slot(s) found.
+                                    </div>
 
-                                <div class="mb-3">
-                                    <label for="{{ form.time.id_for_label }}" class="form-label">
-                                        Select Appointment Time
-                                    </label>
-                                    {{ form.time }}
-                                    {{ form.time.errors }}
-                                </div>
+                                    <div class="mb-3">
+
+                                        <label for="{{ form.time.id_for_label }}"
+                                               class="form-label">
+                                            Select Appointment Time
+                                        </label>
+
+                                        {{ form.time }}
+                                        {{ form.time.errors }}
+
+                                    </div>
+
+                                {% else %}
+
+                                    <div class="alert alert-warning">
+                                        No available time slots found for this doctor
+                                        on the selected date.
+                                    </div>
+
+                                {% endif %}
 
                             {% else %}
 
                                 <div class="alert alert-warning">
-                                    No available time slots found for this doctor on the selected date.
+                                    Please select a doctor and appointment date
+                                    before checking available times.
                                 </div>
 
                             {% endif %}
 
-                        {% else %}
-
-                            <div class="alert alert-warning">
-                                Please select a doctor and appointment date before checking available times.
-                            </div>
-
-                        {% endif %}
+                        </div>
 
                     </div>
-                </div>
 
                 {% else %}
 
@@ -129,15 +229,23 @@
 
                 {% endif %}
 
+                <!-- REASON -->
+
                 <div class="mb-3">
-                    <label for="{{ form.reason.id_for_label }}" class="form-label">
+
+                    <label for="{{ form.reason.id_for_label }}"
+                           class="form-label">
                         Reason for Appointment
                     </label>
+
                     {{ form.reason }}
                     {{ form.reason.errors }}
+
                 </div>
 
                 {{ form.status }}
+
+                <!-- SCHEDULE BUTTON -->
 
                 {% if slots_checked and available_slots %}
 
@@ -145,10 +253,18 @@
                             name="action"
                             value="schedule"
                             class="btn btn-success">
-                        {% if edit_mode %}Update Appointment{% else %}Schedule Appointment{% endif %}
+
+                        {% if edit_mode %}
+                            Update Appointment
+                        {% else %}
+                            Schedule Appointment
+                        {% endif %}
+
                     </button>
 
                 {% endif %}
+
+                <!-- CANCEL -->
 
                 {% if edit_mode %}
 
@@ -172,5 +288,115 @@
     </div>
 
 </div>
+
+
+<!-- ==========================================
+     DEPARTMENT-BASED DOCTOR FILTERING
+=========================================== -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const departmentSelect = document.getElementById("id_department");
+
+    const doctorSelect = document.getElementById("id_doctor");
+
+    if (!departmentSelect || !doctorSelect) {
+        return;
+    }
+
+    // Store all doctors loaded by Django
+    const allDoctorOptions = Array.from(
+        doctorSelect.options
+    ).map(option => option.cloneNode(true));
+
+
+    function filterDoctors() {
+
+        const selectedDepartment = departmentSelect.value;
+
+        const previouslySelectedDoctor = doctorSelect.value;
+
+        // Clear existing doctor options
+        doctorSelect.innerHTML = "";
+
+        // Default option
+        const placeholder = document.createElement("option");
+
+        placeholder.value = "";
+
+        placeholder.textContent = selectedDepartment
+            ? "Select Doctor"
+            : "Select Department First";
+
+        doctorSelect.appendChild(placeholder);
+
+        // No department selected
+        if (!selectedDepartment) {
+            doctorSelect.disabled = true;
+            return;
+        }
+
+        doctorSelect.disabled = false;
+
+        // Filter doctors according to department
+        allDoctorOptions.forEach(function (option) {
+
+            if (!option.value) {
+                return;
+            }
+
+            const doctorDepartment = option.dataset.department;
+
+            if (doctorDepartment === selectedDepartment) {
+
+                doctorSelect.appendChild(
+                    option.cloneNode(true)
+                );
+
+            }
+
+        });
+
+        // Check whether previous doctor belongs
+        // to the newly selected department
+        const doctorStillAvailable = Array.from(
+            doctorSelect.options
+        ).some(function (option) {
+
+            return option.value === previouslySelectedDoctor;
+
+        });
+
+        if (doctorStillAvailable) {
+
+            doctorSelect.value = previouslySelectedDoctor;
+
+        }
+
+        // No doctors found
+        if (doctorSelect.options.length === 1) {
+
+            placeholder.textContent = "No doctors available";
+
+        }
+
+    }
+
+
+    // Listen for department changes
+    departmentSelect.addEventListener(
+        "change",
+        filterDoctors
+    );
+
+
+    // Initial filtering when page loads
+    filterDoctors();
+
+});
+
+</script>
 
 {% endblock %}

@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.db import transaction
+from django.db.models import Q
 
 from platform_admin.models import (
     Doctor,
@@ -123,6 +124,8 @@ def appointments(request):
 def patients(request):
     doctor = get_logged_in_doctor(request)
 
+    search_query = request.GET.get('q', '').strip()
+
     patient_list = HospitalPatient.objects.filter(
         hospital=doctor.hospital,
         appointments__doctor=doctor
@@ -130,35 +133,29 @@ def patients(request):
         'patient__user'
     ).distinct()
 
+    if search_query:
+        patient_list = patient_list.filter(
+            Q(patient__user__first_name__icontains=search_query) |
+            Q(patient__user__last_name__icontains=search_query) |
+            Q(patient__user__username__icontains=search_query) |
+            Q(patient__user__email__icontains=search_query) |
+            Q(patient__contact_number__icontains=search_query) |
+            Q(patient_id_code__icontains=search_query)
+        ).distinct()
+
     context = {
         'doctor': doctor,
         'patients': patient_list,
+        'search_query': search_query,
     }
 
     return render(request, 'doc_patients.html', context)
 
 
+
 # --------------------------------------------------
 # 4. VIEW MEDICAL RECORDS
 # --------------------------------------------------
-
-def medical_records(request):
-    doctor = get_logged_in_doctor(request)
-
-    records = MedicalRecord.objects.filter(
-        doctor=doctor,
-        hospital=doctor.hospital
-    ).select_related(
-        'patient__patient__user',
-        'appointment'
-    ).order_by('-created_at')
-
-    context = {
-        'doctor': doctor,
-        'records': records,
-    }
-
-    return render(request, 'doc_medical_records.html', context)
 
 
 # --------------------------------------------------
@@ -168,18 +165,17 @@ def medical_records(request):
 def create_medical_record(request):
     doctor = get_logged_in_doctor(request)
 
-    form = MedicalRecordForm(
-        request.POST or None
-    )
+    form = MedicalRecordForm(request.POST or None)
 
     form.fields['patient'].queryset = HospitalPatient.objects.filter(
-        hospital=doctor.hospital
+        hospital=doctor.hospital,
+        is_active=True
     )
 
     form.fields['appointment'].queryset = Appointment.objects.filter(
         doctor=doctor,
         hospital=doctor.hospital
-    )
+    ).select_related('patient')
 
     if request.method == 'POST':
 
@@ -198,7 +194,10 @@ def create_medical_record(request):
             ).exists()
 
             if not valid_appointment:
-                messages.error(request, 'Invalid appointment selected.')
+                messages.error(
+                    request,
+                    'Invalid appointment selected.'
+                )
 
             elif MedicalRecord.objects.filter(
                 appointment=record.appointment
@@ -339,25 +338,6 @@ def delete_medical_record(request, record_id):
 # 8. VIEW PRESCRIPTIONS
 # --------------------------------------------------
 
-def prescriptions(request):
-    doctor = get_logged_in_doctor(request)
-
-    prescription_list = Prescription.objects.filter(
-        doctor=doctor,
-        hospital=doctor.hospital
-    ).select_related(
-        'patient__patient__user',
-        'appointment'
-    ).prefetch_related(
-        'medicines'
-    ).order_by('-created_at')
-
-    context = {
-        'doctor': doctor,
-        'prescriptions': prescription_list,
-    }
-
-    return render(request, 'doc_prescriptions.html', context)
 
 
 # --------------------------------------------------
@@ -556,24 +536,6 @@ def delete_prescription(request, prescription_id):
 # 13. VIEW LAB REPORTS
 # --------------------------------------------------
 
-def lab_reports(request):
-    doctor = get_logged_in_doctor(request)
-
-    reports = LabReport.objects.filter(
-        doctor=doctor,
-        hospital=doctor.hospital
-    ).select_related(
-        'patient__patient__user',
-        'appointment'
-    ).order_by('-test_date')
-
-    context = {
-        'doctor': doctor,
-        'lab_reports': reports,
-    }
-
-    return render(request, 'doc_lab_reports.html', context)
-
 
 # --------------------------------------------------
 # 14. CREATE LAB REPORT
@@ -587,13 +549,24 @@ def create_lab_report(request):
         request.FILES or None
     )
 
-    form.fields['patient'].queryset = HospitalPatient.objects.filter(
-        hospital=doctor.hospital
+    # Only active patients belonging to this hospital
+    form.fields['patient'].queryset = (
+        HospitalPatient.objects.filter(
+            hospital=doctor.hospital,
+            is_active=True
+        ).select_related(
+            'patient__user'
+        )
     )
 
-    form.fields['appointment'].queryset = Appointment.objects.filter(
-        doctor=doctor,
-        hospital=doctor.hospital
+    # Only appointments belonging to this doctor and hospital
+    form.fields['appointment'].queryset = (
+        Appointment.objects.filter(
+            doctor=doctor,
+            hospital=doctor.hospital
+        ).select_related(
+            'patient__patient__user'
+        )
     )
 
     if request.method == 'POST':
@@ -605,6 +578,7 @@ def create_lab_report(request):
             report.doctor = doctor
             report.hospital = doctor.hospital
 
+            # Validate appointment if one is selected
             if report.appointment:
 
                 valid_appointment = Appointment.objects.filter(
@@ -615,6 +589,7 @@ def create_lab_report(request):
                 ).exists()
 
                 if not valid_appointment:
+
                     messages.error(
                         request,
                         'Invalid appointment selected.'
@@ -648,6 +623,7 @@ def create_lab_report(request):
             'title': 'Create Lab Report',
         }
     )
+
 
 
 # --------------------------------------------------
@@ -852,4 +828,107 @@ def reject_appointment(request, appointment_id):
         )
 
     return redirect('doctor_appointments')
+
+
+def medical_records(request):
+    doctor = get_logged_in_doctor(request)
+
+    search_query = request.GET.get('q', '').strip()
+
+    records = MedicalRecord.objects.filter(
+        doctor=doctor,
+        hospital=doctor.hospital
+    ).select_related(
+        'patient__patient__user',
+        'appointment'
+    )
+
+    if search_query:
+        records = records.filter(
+            Q(patient__patient__user__first_name__icontains=search_query) |
+            Q(patient__patient__user__last_name__icontains=search_query) |
+            Q(patient__patient__user__username__icontains=search_query) |
+            Q(patient__patient_id_code__icontains=search_query) |
+            Q(diagnosis__icontains=search_query) |
+            Q(symptoms__icontains=search_query)
+        )
+
+    records = records.order_by('-created_at')
+
+    context = {
+        'doctor': doctor,
+        'records': records,
+        'search_query': search_query,
+    }
+
+    return render(request, 'doc_medical_records.html', context)
+
+
+def prescriptions(request):
+    doctor = get_logged_in_doctor(request)
+
+    search_query = request.GET.get('q', '').strip()
+
+    prescription_list = Prescription.objects.filter(
+        doctor=doctor,
+        hospital=doctor.hospital
+    ).select_related(
+        'patient__patient__user',
+        'appointment'
+    ).prefetch_related(
+        'medicines'
+    )
+
+    if search_query:
+        prescription_list = prescription_list.filter(
+            Q(patient__patient__user__first_name__icontains=search_query) |
+            Q(patient__patient__user__last_name__icontains=search_query) |
+            Q(patient__patient__user__username__icontains=search_query) |
+            Q(patient__patient_id_code__icontains=search_query) |
+            Q(medicines__medicine_name__icontains=search_query)
+        ).distinct()
+
+    prescription_list = prescription_list.order_by('-created_at')
+
+    context = {
+        'doctor': doctor,
+        'prescriptions': prescription_list,
+        'search_query': search_query,
+    }
+
+    return render(request, 'doc_prescriptions.html', context)
+
+
+def lab_reports(request):
+    doctor = get_logged_in_doctor(request)
+
+    search_query = request.GET.get('q', '').strip()
+
+    reports = LabReport.objects.filter(
+        doctor=doctor,
+        hospital=doctor.hospital
+    ).select_related(
+        'patient__patient__user',
+        'appointment'
+    )
+
+    if search_query:
+        reports = reports.filter(
+            Q(patient__patient__user__first_name__icontains=search_query) |
+            Q(patient__patient__user__last_name__icontains=search_query) |
+            Q(patient__patient__user__username__icontains=search_query) |
+            Q(patient__patient_id_code__icontains=search_query) |
+            Q(test_name__icontains=search_query) |
+            Q(result_summary__icontains=search_query)
+        )
+
+    reports = reports.order_by('-test_date')
+
+    context = {
+        'doctor': doctor,
+        'lab_reports': reports,
+        'search_query': search_query,
+    }
+
+    return render(request, 'doc_lab_reports.html', context)
 
