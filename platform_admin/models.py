@@ -54,7 +54,6 @@ class Hospital(models.Model):
     email = models.EmailField(unique=True)
     contact_number = models.CharField(max_length=20)
     address = models.TextField()
-    website = models.URLField(blank=True)
 
     # Hospital URL slug
     slug = models.SlugField(

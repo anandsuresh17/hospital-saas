@@ -33,8 +33,48 @@ def is_super_admin(user):
 # SUPER ADMIN DASHBOARD
 # ==========================================
 
+
 def dashboard(request):
-    return render(request, "dashboard.html")
+
+    # Hospital statistics
+    total_hospitals = Hospital.objects.count()
+
+    active_hospitals = Hospital.objects.filter(
+        is_active=True
+    ).count()
+
+    inactive_hospitals = Hospital.objects.filter(
+        is_active=False
+    ).count()
+
+    # Subscription plan statistics
+    total_subscription_plans = SubscriptionPlan.objects.count()
+
+    active_subscription_plans = SubscriptionPlan.objects.filter(
+        is_active=True
+    ).count()
+
+    # Hospital template statistics
+    total_hospital_templates = HospitalTemplate.objects.count()
+
+    active_hospital_templates = HospitalTemplate.objects.filter(
+        is_active=True
+    ).count()
+
+    context = {
+        'total_hospitals': total_hospitals,
+        'active_hospitals': active_hospitals,
+        'inactive_hospitals': inactive_hospitals,
+
+        'total_subscription_plans': total_subscription_plans,
+        'active_subscription_plans': active_subscription_plans,
+
+        'total_hospital_templates': total_hospital_templates,
+        'active_hospital_templates': active_hospital_templates,
+    }
+
+    return render(request, "dashboard.html", context)
+
 
 
 # ==========================================

@@ -12,6 +12,7 @@ from .models import (
 # HOSPITAL FORM
 # ==========================================
 
+
 class HospitalForm(forms.ModelForm):
 
     class Meta:
@@ -22,7 +23,6 @@ class HospitalForm(forms.ModelForm):
             "email",
             "contact_number",
             "address",
-            "website",
             "template",
             "subscription_plan",
             "is_active",
@@ -31,32 +31,37 @@ class HospitalForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        # Show only active subscription plans
         self.fields["subscription_plan"].queryset = (
             SubscriptionPlan.objects.filter(is_active=True)
         )
 
+        # Retain the hospital's existing plan while editing
         if self.instance and self.instance.pk:
             current_plan = self.instance.subscription_plan
 
-            self.fields["subscription_plan"].queryset |= (
-                SubscriptionPlan.objects.filter(
-                    pk=current_plan.pk
+            if current_plan:
+                self.fields["subscription_plan"].queryset |= (
+                    SubscriptionPlan.objects.filter(
+                        pk=current_plan.pk
+                    )
                 )
-            )
 
+        # Show only active hospital templates
         self.fields["template"].queryset = (
             HospitalTemplate.objects.filter(is_active=True)
         )
 
+        # Retain the hospital's existing template while editing
         if self.instance and self.instance.pk:
             current_template = self.instance.template
 
-            self.fields["template"].queryset |= (
-                HospitalTemplate.objects.filter(
-                    pk=current_template.pk
+            if current_template:
+                self.fields["template"].queryset |= (
+                    HospitalTemplate.objects.filter(
+                        pk=current_template.pk
+                    )
                 )
-            )
-
 
 # ==========================================
 # SUBSCRIPTION PLAN FORM
@@ -110,7 +115,6 @@ class HospitalWebsiteForm(forms.ModelForm):
             'email',
             'contact_number',
             'address',
-            'website',
             'tagline',
             'about',
             'logo',
@@ -141,11 +145,6 @@ class HospitalWebsiteForm(forms.ModelForm):
                 'class': 'form-control',
                 'rows': 3,
                 'placeholder': 'Enter hospital address',
-            }),
-
-            'website': forms.URLInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'https://example.com',
             }),
 
             'tagline': forms.TextInput(attrs={
@@ -193,6 +192,3 @@ class HospitalWebsiteForm(forms.ModelForm):
         self.fields['template'].queryset = (
             self.fields['template'].queryset.filter(is_active=True)
         )
-
-
-
